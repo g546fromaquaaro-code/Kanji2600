@@ -1,0 +1,2546 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover">
+<title>📖 馬渕漢字マスター</title>
+
+<style>
+/* ==========================================================================
+   デザイントークン
+   Duolingo風のポップさ × Nintendoゲーム風の効果音・演出をイメージ。
+   丸み・厚みのある3Dボタン・カードUIで、子どもが押しやすいデザインに。
+   ========================================================================== */
+:root{
+  --bg-top:#DFF6FF;
+  --bg-bottom:#F3E8FF;
+
+  --green:#58CC02;
+  --green-dark:#3E9101;
+  --blue:#1CB0F6;
+  --blue-dark:#157EAE;
+  --yellow:#FFC800;
+  --yellow-dark:#C99400;
+  --red:#FF4B4B;
+  --red-dark:#C82C2C;
+  --purple:#CE82FF;
+  --purple-dark:#9A4FCF;
+  --gray:#B0B8C1;
+  --gray-dark:#889099;
+
+  --text:#3C4049;
+  --text-sub:#7B8794;
+  --card:#FFFFFF;
+
+  --radius-lg:28px;
+  --radius-md:20px;
+  --radius-sm:14px;
+
+  --font:"Hiragino Maru Gothic ProN","Yusei Magic","M PLUS Rounded 1c","Rounded Mplus 1c","Hiragino Kaku Gothic ProN","メイリオ",sans-serif;
+}
+
+*{box-sizing:border-box; -webkit-tap-highlight-color:transparent; user-select:none;}
+
+html,body{
+  margin:0; padding:0; width:100%; min-height:100%;
+  font-family:var(--font);
+  color:var(--text);
+  background:linear-gradient(160deg,var(--bg-top) 0%, var(--bg-bottom) 100%);
+  overflow-x:hidden;
+  -webkit-font-smoothing:antialiased;
+}
+
+#app{
+  position:relative;
+  max-width:640px;
+  margin:0 auto;
+  min-height:100vh;
+  padding:16px 16px 48px;
+  padding-top:calc(16px + env(safe-area-inset-top));
+  padding-bottom:calc(48px + env(safe-area-inset-bottom));
+}
+
+/* 紙吹雪用キャンバスは全画面に固定表示 */
+#confetti-canvas{
+  position:fixed; top:0; left:0; width:100vw; height:100vh;
+  pointer-events:none; z-index:9999;
+}
+
+/* --------------------------------------------------------------------
+   共通パーツ：3Dボタン
+   -------------------------------------------------------------------- */
+.btn{
+  font-family:var(--font);
+  border:none;
+  border-radius:999px;
+  font-weight:700;
+  cursor:pointer;
+  color:#fff;
+  padding:14px 20px;
+  font-size:16px;
+  position:relative;
+  top:0;
+  transition:top .06s, box-shadow .06s, filter .12s;
+  box-shadow:0 6px 0 rgba(0,0,0,.18);
+  letter-spacing:.02em;
+}
+.btn:active{ top:5px; box-shadow:0 1px 0 rgba(0,0,0,.18); }
+.btn:disabled{ filter:grayscale(.6) opacity(.6); opacity:.55; cursor:not-allowed; box-shadow:0 4px 0 rgba(0,0,0,.12);}
+
+.btn-green{background:var(--green); box-shadow:0 6px 0 var(--green-dark);}
+.btn-green:active{box-shadow:0 1px 0 var(--green-dark);}
+.btn-blue{background:var(--blue); box-shadow:0 6px 0 var(--blue-dark);}
+.btn-blue:active{box-shadow:0 1px 0 var(--blue-dark);}
+.btn-yellow{background:var(--yellow); color:#5c4400; box-shadow:0 6px 0 var(--yellow-dark);}
+.btn-yellow:active{box-shadow:0 1px 0 var(--yellow-dark);}
+.btn-red{background:var(--red); box-shadow:0 6px 0 var(--red-dark);}
+.btn-red:active{box-shadow:0 1px 0 var(--red-dark);}
+.btn-purple{background:var(--purple); box-shadow:0 6px 0 var(--purple-dark);}
+.btn-purple:active{box-shadow:0 1px 0 var(--purple-dark);}
+.btn-gray{background:var(--gray); box-shadow:0 6px 0 var(--gray-dark);}
+.btn-gray:active{box-shadow:0 1px 0 var(--gray-dark);}
+
+.btn-block{display:block; width:100%; text-align:center;}
+
+/* --------------------------------------------------------------------
+   共通パーツ：カード
+   -------------------------------------------------------------------- */
+.card{
+  background:var(--card);
+  border-radius:var(--radius-lg);
+  box-shadow:0 8px 20px rgba(80,60,120,.12);
+  padding:20px;
+  margin-bottom:16px;
+  animation:cardIn .35s cubic-bezier(.2,.9,.3,1.2) both;
+}
+@keyframes cardIn{
+  from{opacity:0; transform:translateY(14px) scale(.97);}
+  to{opacity:1; transform:translateY(0) scale(1);}
+}
+
+/* --------------------------------------------------------------------
+   トップバー
+   -------------------------------------------------------------------- */
+.topbar{
+  display:flex; align-items:center; justify-content:space-between;
+  margin-bottom:14px;
+}
+.title-wrap{
+  display:flex; align-items:center; gap:8px;
+}
+.title-main{
+  font-size:22px; font-weight:800; color:var(--text);
+  text-shadow:0 2px 0 #fff;
+}
+.icon-btn{
+  width:44px; height:44px; border-radius:50%;
+  background:#fff; border:none; box-shadow:0 4px 0 rgba(0,0,0,.12);
+  font-size:20px; display:flex; align-items:center; justify-content:center;
+  cursor:pointer;
+}
+.icon-btn:active{ transform:translateY(3px); box-shadow:0 1px 0 rgba(0,0,0,.12); }
+
+/* --------------------------------------------------------------------
+   No.選択グリッド
+   -------------------------------------------------------------------- */
+.no-grid{
+  display:grid;
+  grid-template-columns:repeat(3,1fr);
+  gap:10px;
+}
+.no-cell{
+  min-height:92px;
+  border-radius:18px;
+  display:flex; flex-direction:column; align-items:center; justify-content:center;
+  gap:1px;
+  font-weight:800;
+  border:none;
+  cursor:pointer;
+  position:relative;
+  box-shadow:0 5px 0 rgba(0,0,0,.15);
+  padding:10px 4px;
+}
+.no-cell .no-label{font-size:11px; opacity:.85;}
+.no-cell .no-num{font-size:20px;}
+.no-cell .no-score{
+  font-size:12px; font-weight:800; margin-top:2px;
+  background:rgba(255,255,255,.25); padding:2px 8px; border-radius:999px;
+}
+.no-cell .no-score-empty{ opacity:.8; font-weight:700; }
+.no-cell .no-date{ font-size:10px; opacity:.85; margin-top:1px; }
+.no-cell.active{ background:var(--blue); color:#fff; box-shadow:0 5px 0 var(--blue-dark);}
+.no-cell.active:active{ transform:translateY(4px); box-shadow:0 1px 0 var(--blue-dark);}
+.no-cell.locked{ background:#E4E9EF; color:#A4ADB8; box-shadow:0 5px 0 #C7CEDA; cursor:default;}
+.no-cell .badge-clear{
+  position:absolute; top:-8px; right:-8px;
+  background:var(--yellow); color:#5c4400;
+  border-radius:50%; width:26px; height:26px;
+  font-size:14px; display:flex; align-items:center; justify-content:center;
+  box-shadow:0 2px 0 var(--yellow-dark);
+}
+
+/* --------------------------------------------------------------------
+   カテゴリ一覧（トップ画面／もくじ準拠）
+   -------------------------------------------------------------------- */
+.category-list{ display:flex; flex-direction:column; gap:12px; }
+.category-card{
+  display:flex; align-items:center; gap:14px;
+  border-radius:var(--radius-md);
+  padding:16px; box-shadow:0 5px 0 rgba(0,0,0,.15);
+  cursor:pointer; border:none; width:100%; text-align:left;
+  color:#fff;
+}
+.category-card:active{ transform:translateY(3px); box-shadow:0 1px 0 rgba(0,0,0,.15); }
+.category-icon{
+  font-size:30px; width:52px; height:52px; flex-shrink:0;
+  background:rgba(255,255,255,.25); border-radius:14px;
+  display:flex; align-items:center; justify-content:center;
+}
+.category-text{ flex:1; }
+.category-title{ font-weight:800; font-size:16px; }
+.category-range{ font-size:11.5px; opacity:.9; margin-top:2px; }
+.category-progress{
+  font-size:11.5px; font-weight:800; margin-top:4px;
+  display:inline-block; background:rgba(255,255,255,.25);
+  padding:2px 10px; border-radius:999px;
+}
+.category-arrow{ font-size:26px; opacity:.85; }
+
+.cat-blue{ background:var(--blue); }
+.cat-purple{ background:var(--purple); }
+.cat-green{ background:var(--green); }
+.cat-yellow{ background:var(--yellow); color:#5c4400; }
+.cat-yellow .category-icon, .cat-yellow .category-range, .cat-yellow .category-progress{ color:#5c4400; }
+.cat-pink{ background:#FF6FA5; }
+
+/* --------------------------------------------------------------------
+   モード選択メニュー
+   -------------------------------------------------------------------- */
+.mode-list{ display:flex; flex-direction:column; gap:12px; }
+.mode-item{
+  display:flex; align-items:center; gap:14px;
+  background:#fff; border-radius:var(--radius-md);
+  padding:16px; box-shadow:0 5px 0 rgba(0,0,0,.10);
+  cursor:pointer; border:none; width:100%; text-align:left;
+}
+.mode-item:active{ transform:translateY(3px); box-shadow:0 1px 0 rgba(0,0,0,.10); }
+.mode-item .mode-emoji{ font-size:28px; }
+.mode-item .mode-text{ flex:1; }
+.mode-item .mode-title{ font-weight:800; font-size:16px; }
+.mode-item .mode-desc{ font-size:12px; color:var(--text-sub); margin-top:2px; }
+
+/* --------------------------------------------------------------------
+   進捗バー
+   -------------------------------------------------------------------- */
+.progress-wrap{ margin-bottom:14px; }
+.progress-count{ text-align:center; font-weight:800; margin-bottom:6px; color:var(--text-sub); font-size:13px;}
+.progress-bar-bg{
+  background:#E4E9EF; border-radius:999px; height:14px; overflow:hidden;
+}
+.progress-bar-fill{
+  height:100%; background:linear-gradient(90deg,var(--green),#7ee13e);
+  border-radius:999px; transition:width .35s ease;
+}
+
+/* --------------------------------------------------------------------
+   練習画面（問題カード）
+   -------------------------------------------------------------------- */
+.quiz-question-card{
+  text-align:center;
+  padding:36px 20px;
+  position:relative;
+}
+.quiz-question-text{
+  font-size:24px; font-weight:800; line-height:1.6;
+  margin-top:22px;
+}
+.type-badge{
+  position:absolute; top:14px; left:50%; transform:translateX(-50%);
+  font-size:12px; font-weight:800; padding:4px 14px; border-radius:999px;
+}
+.type-badge.type-write{ background:#E7F0FF; color:var(--blue-dark); }
+.type-badge.type-read{ background:#FFF0E0; color:#C97A1A; }
+
+.note-answer{
+  margin-top:18px; text-align:center;
+  font-size:36px; font-weight:800; color:var(--blue-dark);
+  animation:cardIn .3s ease both;
+}
+.type-hint{
+  margin-top:12px; font-size:12.5px; color:var(--text-sub); font-weight:600;
+}
+
+/* 解答欄（タップした文字が並ぶマス目） */
+.answer-slot-row{
+  display:flex; flex-wrap:wrap; justify-content:center; gap:6px;
+  margin-top:18px; min-height:46px;
+}
+.answer-slot{
+  width:38px; height:42px; border-radius:10px;
+  border-bottom:3px solid #C7CEDA;
+  display:flex; align-items:center; justify-content:center;
+  font-size:22px; font-weight:800; color:var(--text);
+  background:#F8FAFC;
+}
+.answer-slot.filled{ background:#E7F0FF; border-bottom-color:var(--blue); animation:cardIn .15s ease both; }
+.answer-slot-row.slot-ok .answer-slot{ background:#DEFCC8; border-bottom-color:var(--green); color:var(--green-dark); }
+.answer-slot-row.slot-ng .answer-slot{ background:#FFE1E1; border-bottom-color:var(--red); color:var(--red-dark); }
+
+/* ひらがなタイル盤 */
+.tile-board{
+  display:flex; flex-wrap:wrap; justify-content:center; gap:8px;
+  margin-top:16px;
+}
+.hira-tile{
+  width:44px; height:44px; border-radius:12px;
+  background:#fff; border:none; box-shadow:0 4px 0 #D6DEE8;
+  font-size:19px; font-weight:800; color:var(--text);
+  cursor:pointer; font-family:var(--font);
+}
+.hira-tile:active{ transform:translateY(3px); box-shadow:0 1px 0 #D6DEE8; }
+.hira-tile.used{ opacity:.25; box-shadow:none; cursor:default; }
+.hira-tile:disabled{ cursor:default; }
+
+.tile-action-row{
+  display:flex; gap:10px; margin-top:14px;
+}
+.tile-action-row .btn{ flex:1; padding:12px 8px; font-size:14px; }
+
+/* 正解した瞬間に光る演出 */
+.glow-flash{
+  position:fixed; inset:0; pointer-events:none;
+  background:radial-gradient(circle,rgba(255,255,255,.9),rgba(255,255,255,0) 60%);
+  opacity:0; z-index:50;
+}
+.glow-flash.play{ animation:glow .5s ease; }
+@keyframes glow{
+  0%{opacity:0;} 30%{opacity:1;} 100%{opacity:0;}
+}
+
+/* --------------------------------------------------------------------
+   ○／わからない／× の3択判定ボタン
+   -------------------------------------------------------------------- */
+.judge-row{ display:flex; gap:10px; margin-top:18px; }
+.judge-row .btn{ flex:1; padding:16px 4px; display:flex; flex-direction:column; align-items:center; gap:2px; }
+.judge-symbol{ font-size:24px; line-height:1; }
+.judge-label{ font-size:12px; }
+
+/* --------------------------------------------------------------------
+   結果画面
+   -------------------------------------------------------------------- */
+.clear-wrap{ text-align:center; padding:20px 10px; }
+.clear-title{
+  font-size:32px; font-weight:900; color:var(--yellow-dark);
+  text-shadow:0 3px 0 #fff;
+  animation:bounceIn .6s cubic-bezier(.2,.9,.3,1.4) both;
+}
+@keyframes bounceIn{
+  0%{transform:scale(.3); opacity:0;}
+  60%{transform:scale(1.15); opacity:1;}
+  100%{transform:scale(1);}
+}
+.stars{ font-size:44px; margin:14px 0; letter-spacing:6px; }
+.star{ display:inline-block; animation:starPop .5s ease both; }
+.star:nth-child(1){animation-delay:.1s;}
+.star:nth-child(2){animation-delay:.3s;}
+.star:nth-child(3){animation-delay:.5s;}
+@keyframes starPop{
+  0%{transform:scale(0) rotate(-30deg); opacity:0;}
+  70%{transform:scale(1.3) rotate(10deg); opacity:1;}
+  100%{transform:scale(1) rotate(0);}
+}
+.clear-stats{
+  background:#F6F8FB; border-radius:var(--radius-md);
+  padding:16px; margin:14px 0; text-align:left; font-size:14px;
+}
+.clear-stats div{ display:flex; justify-content:space-between; padding:4px 0; }
+.new-record{
+  display:inline-block; background:var(--yellow); color:#5c4400;
+  border-radius:999px; padding:6px 16px; font-weight:800; font-size:13px;
+  margin-top:6px; animation:cardIn .3s ease both;
+}
+
+/* 結果画面：間違えた問題の一覧 */
+.missed-item{
+  display:flex; align-items:center; gap:12px;
+  padding:10px 4px; border-bottom:1px solid #EEF1F5;
+}
+.missed-item:last-child{ border-bottom:none; }
+.missed-mark{
+  width:28px; height:28px; border-radius:50%;
+  display:flex; align-items:center; justify-content:center;
+  font-weight:900; font-size:16px; flex-shrink:0;
+}
+.missed-mark.unknown{ background:#FFF3D6; color:var(--yellow-dark); }
+.missed-mark.ng{ background:#FFE1E1; color:var(--red-dark); }
+.missed-text{ flex:1; }
+.missed-question{ font-size:13px; color:var(--text-sub); }
+.missed-answer{ font-size:17px; font-weight:800; color:var(--text); margin-top:2px; }
+
+/* --------------------------------------------------------------------
+   記録画面
+   -------------------------------------------------------------------- */
+.record-row{
+  display:flex; justify-content:space-between; align-items:center;
+  padding:12px 4px; border-bottom:1px solid #EEF1F5; font-size:14px;
+}
+.record-row:last-child{ border-bottom:none; }
+.record-label{ color:var(--text-sub); }
+.record-value{ font-weight:800; font-size:16px; }
+
+/* --------------------------------------------------------------------
+   設定画面 / モーダル
+   -------------------------------------------------------------------- */
+.setting-row{
+  display:flex; justify-content:space-between; align-items:center;
+  padding:14px 4px;
+}
+.switch{
+  position:relative; width:52px; height:30px; border-radius:999px;
+  background:var(--gray); cursor:pointer; transition:background .2s;
+  border:none;
+}
+.switch.on{ background:var(--green); }
+.switch .knob{
+  position:absolute; top:3px; left:3px; width:24px; height:24px;
+  border-radius:50%; background:#fff; transition:left .2s;
+  box-shadow:0 2px 4px rgba(0,0,0,.2);
+}
+.switch.on .knob{ left:25px; }
+
+.modal-overlay{
+  position:fixed; inset:0; background:rgba(30,20,50,.45);
+  display:flex; align-items:center; justify-content:center;
+  z-index:1000; padding:24px;
+  animation:fadeIn .2s ease;
+}
+@keyframes fadeIn{ from{opacity:0;} to{opacity:1;} }
+.modal-box{
+  background:#fff; border-radius:var(--radius-lg);
+  padding:24px; max-width:360px; width:100%;
+  text-align:center;
+  animation:cardIn .25s cubic-bezier(.2,.9,.3,1.2) both;
+}
+.modal-msg{ font-size:16px; font-weight:700; margin-bottom:18px; line-height:1.6; }
+.modal-btn-row{ display:flex; gap:10px; }
+.modal-btn-row .btn{ flex:1; }
+
+.toast{
+  position:fixed; left:50%; bottom:30px; transform:translateX(-50%);
+  background:#333; color:#fff; padding:12px 22px; border-radius:999px;
+  font-size:14px; font-weight:700; z-index:1100;
+  animation:toastIn .25s ease, toastOut .25s ease 1.6s forwards;
+}
+@keyframes toastIn{ from{opacity:0; bottom:10px;} to{opacity:1; bottom:30px;} }
+@keyframes toastOut{ to{opacity:0;} }
+
+.section-title{
+  font-size:14px; font-weight:800; color:var(--text-sub);
+  margin:18px 4px 8px;
+}
+.back-btn-row{ margin-bottom:14px; }
+
+.empty-msg{
+  text-align:center; padding:30px 10px; color:var(--text-sub); font-size:15px;
+}
+
+/* レスポンシブ：小さいiPhone幅対応 */
+@media (max-width:360px){
+  .no-grid{ grid-template-columns:repeat(2,1fr); gap:8px; }
+  .quiz-question-text{ font-size:20px; }
+}
+</style>
+</head>
+<body>
+
+<canvas id="confetti-canvas"></canvas>
+<div class="glow-flash" id="glowFlash"></div>
+<div id="app"></div>
+
+<script>
+/* ==========================================================================
+   ■ データ定義エリア
+   ここに No.26〜No.100 を追加していくだけで、画面側は自動生成されます。
+   フォーマット:
+   [番号]: [
+     { question: "問題文(カタカナ部分が読み)", answer: "正しい漢字" },
+     ...20問...
+   ]
+   ========================================================================== */
+const wordLists = {
+  1:[
+    {question:"郵便物が自宅にトドく。", answer:"届く"},
+    {question:"柔らかな朝の光をアびる。", answer:"浴びる"},
+    {question:"温泉地で旅館をイトナむ。", answer:"営む"},
+    {question:"友達を陰ながらササえる。", answer:"支える"},
+    {question:"平和な時代がオトズれる。", answer:"訪れる"},
+    {question:"落ち葉をヒロう。", answer:"拾う"},
+    {question:"銀行にお金をアズける。", answer:"預ける"},
+    {question:"駅の窓口でオウフク切符を買う。", answer:"往復"},
+    {question:"英文学をセンモンに研究する。", answer:"専門"},
+    {question:"空があかね色にソまる。", answer:"染まる"},
+    {question:"デンケイ的な日本家屋。", answer:"典型"},
+    {question:"キケンな場所を避ける。", answer:"危険"},
+    {question:"ヒタイの汗をぬぐう。", answer:"額"},
+    {question:"親密な関係をキズく。", answer:"築く"},
+    {question:"近くの公園をサンサクする。", answer:"散策"},
+    {question:"山に登って日の出をオガむ。", answer:"拝む"},
+    {question:"運動中に水分をオギナう。", answer:"補う"},
+    {question:"形式的なものにカチをおく。", answer:"価値"},
+    {question:"イチョウの葉がチる。", answer:"散る"},
+    {question:"食糧を倉庫にチョゾウする。", answer:"貯蔵"},
+    {question:"郵便物が自宅に【届】く。", answer:"とどく", type:"read"},
+    {question:"柔らかな朝の光を【浴】びる。", answer:"あびる", type:"read"},
+    {question:"温泉地で旅館を【営】む。", answer:"いとなむ", type:"read"},
+    {question:"友達を陰ながら【支】える。", answer:"ささえる", type:"read"},
+    {question:"平和な時代が【訪】れる。", answer:"おとずれる", type:"read"},
+    {question:"落ち葉を【拾】う。", answer:"ひろう", type:"read"},
+    {question:"銀行にお金を【預】ける。", answer:"あずける", type:"read"},
+    {question:"駅の窓口で【往復】切符を買う。", answer:"おうふく", type:"read"},
+    {question:"英文学を【専門】に研究する。", answer:"せんもん", type:"read"},
+    {question:"空があかね色に【染】まる。", answer:"そまる", type:"read"},
+    {question:"【典型】的な日本家屋。", answer:"でんけい", type:"read"},
+    {question:"【危険】な場所を避ける。", answer:"きけん", type:"read"},
+    {question:"【額】の汗をぬぐう。", answer:"ひたい", type:"read"},
+    {question:"親密な関係を【築】く。", answer:"きずく", type:"read"},
+    {question:"近くの公園を【散策】する。", answer:"さんさく", type:"read"},
+    {question:"山に登って日の出を【拝】む。", answer:"おがむ", type:"read"},
+    {question:"運動中に水分を【補】う。", answer:"おぎなう", type:"read"},
+    {question:"形式的なものに【価値】をおく。", answer:"かち", type:"read"},
+    {question:"イチョウの葉が【散】る。", answer:"ちる", type:"read"},
+    {question:"食糧を倉庫に【貯蔵】する。", answer:"ちょぞう", type:"read"}
+  ],
+  2:[
+    {question:"何度も説得をココロみる。", answer:"試みる"},
+    {question:"公園でオサナい兄弟が遊ぶ。", answer:"幼い"},
+    {question:"輝かしいコウセキを残す。", answer:"功績"},
+    {question:"長年のケイケンを生かす。", answer:"経験"},
+    {question:"寒さがキビしくなる。", answer:"厳しく"},
+    {question:"ピアノのエンソウを聴く。", answer:"演奏"},
+    {question:"大勢の前に出てテれる。", answer:"照れる"},
+    {question:"本番で実力をハッキする。", answer:"発揮"},
+    {question:"隣国とのボウエキで利益を得る。", answer:"貿易"},
+    {question:"ムネの内を明かす。", answer:"胸"},
+    {question:"烏が水辺でムれる。", answer:"群れる"},
+    {question:"メンミツな計画を立てる。", answer:"綿密"},
+    {question:"新たな方法をテイアンする。", answer:"提案"},
+    {question:"友達を自宅にショウタイする。", answer:"招待"},
+    {question:"道路をカクチョウする工事。", answer:"拡張"},
+    {question:"地下シゲンを活用する。", answer:"資源"},
+    {question:"ムズかしい本を読む。", answer:"難しい"},
+    {question:"毛糸で手袋をアむ。", answer:"編む"},
+    {question:"春の訪れをツげる。", answer:"告げる"},
+    {question:"何度も説得を【試】みる。", answer:"こころみる", type:"read"},
+    {question:"公園で【幼】い兄弟が遊ぶ。", answer:"おさない", type:"read"},
+    {question:"輝かしい【功績】を残す。", answer:"こうせき", type:"read"},
+    {question:"長年の【経験】を生かす。", answer:"けいけん", type:"read"},
+    {question:"寒さが【厳】しくなる。", answer:"きびしく", type:"read"},
+    {question:"ピアノの【演奏】を聴く。", answer:"えんそう", type:"read"},
+    {question:"大勢の前に出て【照】れる。", answer:"てれる", type:"read"},
+    {question:"本番で実力を【発揮】する。", answer:"はっき", type:"read"},
+    {question:"隣国との【貿易】で利益を得る。", answer:"ぼうえき", type:"read"},
+    {question:"【胸】の内を明かす。", answer:"むね", type:"read"},
+    {question:"烏が水辺で【群】れる。", answer:"むれる", type:"read"},
+    {question:"【綿密】な計画を立てる。", answer:"めんみつ", type:"read"},
+    {question:"新たな方法を【提案】する。", answer:"ていあん", type:"read"},
+    {question:"友達を自宅に【招待】する。", answer:"しょうたい", type:"read"},
+    {question:"道路を【拡張】する工事。", answer:"かくちょう", type:"read"},
+    {question:"地下【資源】を活用する。", answer:"しげん", type:"read"},
+    {question:"【難】かしい本を読む。", answer:"むずしい", type:"read"},
+    {question:"毛糸で手袋を【編】む。", answer:"あむ", type:"read"},
+    {question:"春の訪れを【告】げる。", answer:"つげる", type:"read"}
+  ],
+  3:[
+    {question:"歩き疲れて足がイタくなる。", answer:"痛く"},
+    {question:"友人に手をカす。", answer:"貸す"},
+    {question:"友人からアツい信頼を得る。", answer:"厚い"},
+    {question:"美しさは文化によってコトなる。", answer:"異なる"},
+    {question:"飛行機をソウジュウする。", answer:"操縦"},
+    {question:"自作の詩をヒヒョウしてもらう。", answer:"批評"},
+    {question:"作業の手順をハブく。", answer:"省く"},
+    {question:"ユウビン物が届く。", answer:"郵便"},
+    {question:"水面に釣り糸をタらす。", answer:"垂らす"},
+    {question:"親しい友人をマネく。", answer:"招く"},
+    {question:"木のミキの太さを測る。", answer:"幹"},
+    {question:"贈り物をきれいにホウソウする。", answer:"包装"},
+    {question:"晴れた日に畑をタガヤす。", answer:"耕す"},
+    {question:"夕日をオびた空。", answer:"帯びた"},
+    {question:"堀にカコまれた城。", answer:"囲まれた"},
+    {question:"文化祭でエンゲキを発表する。", answer:"演劇"},
+    {question:"月は地球のエイセイである。", answer:"衛星"},
+    {question:"集中して的のチュウシンを射る。", answer:"中心"},
+    {question:"ユネスコの世界イサンに選ばれる書物。", answer:"遺産"},
+    {question:"教養書とヨばれる書物。", answer:"呼ばれる"},
+    {question:"歩き疲れて足が【痛】くなる。", answer:"いたく", type:"read"},
+    {question:"友人に手を【貸】す。", answer:"かす", type:"read"},
+    {question:"友人から【厚】い信頼を得る。", answer:"あつい", type:"read"},
+    {question:"美しさは文化によって【異】なる。", answer:"ことなる", type:"read"},
+    {question:"飛行機を【操縦】する。", answer:"そうじゅう", type:"read"},
+    {question:"自作の詩を【批評】してもらう。", answer:"ひひょう", type:"read"},
+    {question:"作業の手順を【省】く。", answer:"はぶく", type:"read"},
+    {question:"【郵便】物が届く。", answer:"ゆうびん", type:"read"},
+    {question:"水面に釣り糸を【垂】らす。", answer:"たらす", type:"read"},
+    {question:"親しい友人を【招】く。", answer:"まねく", type:"read"},
+    {question:"木の【幹】の太さを測る。", answer:"みき", type:"read"},
+    {question:"贈り物をきれいに【包装】する。", answer:"ほうそう", type:"read"},
+    {question:"晴れた日に畑を【耕】す。", answer:"たがやす", type:"read"},
+    {question:"夕日を【帯】びた空。", answer:"おびた", type:"read"},
+    {question:"堀に【囲】まれた城。", answer:"かこまれた", type:"read"},
+    {question:"文化祭で【演劇】を発表する。", answer:"えんげき", type:"read"},
+    {question:"月は地球の【衛星】である。", answer:"えいせい", type:"read"},
+    {question:"集中して的の【中心】を射る。", answer:"ちゅうしん", type:"read"},
+    {question:"ユネスコの世界【遺産】に選ばれる書物。", answer:"いさん", type:"read"},
+    {question:"教養書と【呼】ばれる書物。", answer:"よばれる", type:"read"}
+  ],
+  4:[
+    {question:"イキオいをつけて自転車にまたがる。", answer:"勢い"},
+    {question:"ヤクソクに反する。", answer:"約束"},
+    {question:"話し合いの場をモウける。", answer:"設ける"},
+    {question:"彼はホガらかな性格だ。", answer:"朗らか"},
+    {question:"消費電力が以前よりへっている。", answer:"減って"},
+    {question:"フクザツな人間関係。", answer:"複雑"},
+    {question:"名文としてヒョウカが高い。", answer:"評価"},
+    {question:"効果があることはタシかだ。", answer:"確か"},
+    {question:"手をセイケツに保つ。", answer:"清潔"},
+    {question:"静かに息をスう。", answer:"吸う"},
+    {question:"里山を守りながらクらす。", answer:"暮らす"},
+    {question:"あの光景を心にキザむ。", answer:"刻む"},
+    {question:"ヒマワリのカンサツ日記を書く。", answer:"観察"},
+    {question:"ご飯を器にモる。", answer:"盛る"},
+    {question:"未知のリョウイキに踏み込む。", answer:"領域"},
+    {question:"予防注射を怖がって子供がアバれる。", answer:"暴れる"},
+    {question:"ぬきうちテストがあるかとウタガう。", answer:"疑う"},
+    {question:"病院で手厚いカンゴを受ける。", answer:"看護"},
+    {question:"彼女はキンベンな人である。", answer:"勤勉"},
+    {question:"誕生日を家族で祝うシュウカン。", answer:"習慣"},
+    {question:"【勢】いをつけて自転車にまたがる。", answer:"いきおい", type:"read"},
+    {question:"【約束】に反する。", answer:"やくそく", type:"read"},
+    {question:"話し合いの場を【設】ける。", answer:"もうける", type:"read"},
+    {question:"彼は【朗】らかな性格だ。", answer:"ほがらか", type:"read"},
+    {question:"消費電力が以前より【減】っている。", answer:"へって", type:"read"},
+    {question:"【複雑】な人間関係。", answer:"ふくざつ", type:"read"},
+    {question:"名文として【評価】が高い。", answer:"ひょうか", type:"read"},
+    {question:"効果があることは【確】かだ。", answer:"たしか", type:"read"},
+    {question:"手を【清潔】に保つ。", answer:"せいけつ", type:"read"},
+    {question:"静かに息を【吸】う。", answer:"すう", type:"read"},
+    {question:"里山を守りながら【暮】らす。", answer:"くらす", type:"read"},
+    {question:"あの光景を心に【刻】む。", answer:"きざむ", type:"read"},
+    {question:"ヒマワリの【観察】日記を書く。", answer:"かんさつ", type:"read"},
+    {question:"ご飯を器に【盛】る。", answer:"もる", type:"read"},
+    {question:"未知の【領域】に踏み込む。", answer:"りょういき", type:"read"},
+    {question:"予防注射を怖がって子供が【暴】れる。", answer:"あばれる", type:"read"},
+    {question:"ぬきうちテストがあるかと【疑】う。", answer:"うたがう", type:"read"},
+    {question:"病院で手厚い【看護】を受ける。", answer:"かんご", type:"read"},
+    {question:"彼女は【勤勉】な人である。", answer:"きんべん", type:"read"},
+    {question:"誕生日を家族で祝う【習慣】。", answer:"しゅうかん", type:"read"}
+  ],
+  5:[
+    {question:"自転車の二人乗りはアブない。", answer:"危ない"},
+    {question:"内容をカンケツに説明する。", answer:"簡潔"},
+    {question:"物事のコンカンに関わる問題。", answer:"根幹"},
+    {question:"古い新聞をタバねる。", answer:"束ねる"},
+    {question:"日本画のテンラン会に出かける。", answer:"展覧"},
+    {question:"経済界にハゲしく抵抗する。", answer:"激しく"},
+    {question:"ウンキして課題に取り組んだ。", answer:"奮起"},
+    {question:"努力が実験を成功へとミチビいた。", answer:"導いた"},
+    {question:"新発明に期待をヨせる。", answer:"寄せる"},
+    {question:"ウチュウから青い地球を眺める。", answer:"宇宙"},
+    {question:"スープがサめないうちに飲む。", answer:"冷めない"},
+    {question:"先入観をステる。", answer:"捨てる"},
+    {question:"多くの時間と労力をツイやす。", answer:"費やす"},
+    {question:"世界平和をトナえる。", answer:"唱える"},
+    {question:"彼は経験がホウフだ。", answer:"豊富"},
+    {question:"道路ヒョウシキを設置する。", answer:"標識"},
+    {question:"観客のハンノウを期待する。", answer:"反応"},
+    {question:"アサガオのメが出る。", answer:"芽"},
+    {question:"利益の独占はユルされない。", answer:"許されない"},
+    {question:"誰もヨソクできない事態。", answer:"予測"},
+    {question:"自転車の二人乗りは【危】ない。", answer:"あぶない", type:"read"},
+    {question:"内容を【簡潔】に説明する。", answer:"かんけつ", type:"read"},
+    {question:"物事の【根幹】に関わる問題。", answer:"こんかん", type:"read"},
+    {question:"古い新聞を【束】ねる。", answer:"たばねる", type:"read"},
+    {question:"日本画の【展覧】会に出かける。", answer:"てんらん", type:"read"},
+    {question:"経済界に【激】しく抵抗する。", answer:"はげしく", type:"read"},
+    {question:"【奮起】して課題に取り組んだ。", answer:"うんき", type:"read"},
+    {question:"努力が実験を成功へと【導】いた。", answer:"みちびいた", type:"read"},
+    {question:"新発明に期待を【寄】せる。", answer:"よせる", type:"read"},
+    {question:"【宇宙】から青い地球を眺める。", answer:"うちゅう", type:"read"},
+    {question:"スープが【冷】めないうちに飲む。", answer:"さめない", type:"read"},
+    {question:"先入観を【捨】てる。", answer:"すてる", type:"read"},
+    {question:"多くの時間と労力を【費】やす。", answer:"ついやす", type:"read"},
+    {question:"世界平和を【唱】える。", answer:"となえる", type:"read"},
+    {question:"彼は経験が【豊富】だ。", answer:"ほうふ", type:"read"},
+    {question:"道路【標識】を設置する。", answer:"ひょうしき", type:"read"},
+    {question:"観客の【反応】を期待する。", answer:"はんのう", type:"read"},
+    {question:"アサガオの【芽】が出る。", answer:"め", type:"read"},
+    {question:"利益の独占は【許】されない。", answer:"ゆるされない", type:"read"},
+    {question:"誰も【予測】できない事態。", answer:"よそく", type:"read"}
+  ],
+  6:[
+    {question:"用紙のウラガワ。", answer:"裏側"},
+    {question:"責めをオう。", answer:"負う"},
+    {question:"カンタンな作業から開始する。", answer:"簡単"},
+    {question:"キボの大きい工場。", answer:"規模"},
+    {question:"国民としてのギムがある。", answer:"義務"},
+    {question:"勝手に使われてはコマる。", answer:"困る"},
+    {question:"リレー選手のコウホに選ばれる。", answer:"候補"},
+    {question:"ジシャクが鉄粉を引きつける。", answer:"磁石"},
+    {question:"使い方をアヤまらないよう注意する。", answer:"誤らない"},
+    {question:"物語のスジを説明する。", answer:"筋"},
+    {question:"発表のジュンビが整う。", answer:"準備"},
+    {question:"経験をツむ。", answer:"積む"},
+    {question:"中心的なソンザイ。", answer:"存在"},
+    {question:"情報をテイキョウする。", answer:"提供"},
+    {question:"現場に足をハコぶ。", answer:"運ぶ"},
+    {question:"海をハイケイに写真を撮る。", answer:"背景"},
+    {question:"新チームに足をヒキいる。", answer:"率いる"},
+    {question:"一流の職人としてミトめられる。", answer:"認められる"},
+    {question:"ベンリさを追い求める生活。", answer:"便利"},
+    {question:"委員長に司会をマカせる。", answer:"任せる"},
+    {question:"用紙の【裏側】。", answer:"うらがわ", type:"read"},
+    {question:"責めを【負】う。", answer:"おう", type:"read"},
+    {question:"【簡単】な作業から開始する。", answer:"かんたん", type:"read"},
+    {question:"【規模】の大きい工場。", answer:"きぼ", type:"read"},
+    {question:"国民としての【義務】がある。", answer:"ぎむ", type:"read"},
+    {question:"勝手に使われては【困】る。", answer:"こまる", type:"read"},
+    {question:"リレー選手の【候補】に選ばれる。", answer:"こうほ", type:"read"},
+    {question:"【磁石】が鉄粉を引きつける。", answer:"じしゃく", type:"read"},
+    {question:"使い方を【誤】まらないよう注意する。", answer:"あやらない", type:"read"},
+    {question:"物語の【筋】を説明する。", answer:"すじ", type:"read"},
+    {question:"発表の【準備】が整う。", answer:"じゅんび", type:"read"},
+    {question:"経験を【積】む。", answer:"つむ", type:"read"},
+    {question:"中心的な【存在】。", answer:"そんざい", type:"read"},
+    {question:"情報を【提供】する。", answer:"ていきょう", type:"read"},
+    {question:"現場に足を【運】ぶ。", answer:"はこぶ", type:"read"},
+    {question:"海を【背景】に写真を撮る。", answer:"はいけい", type:"read"},
+    {question:"新チームに足を【率】いる。", answer:"ひきいる", type:"read"},
+    {question:"一流の職人として【認】められる。", answer:"みとめられる", type:"read"},
+    {question:"【便利】さを追い求める生活。", answer:"べんり", type:"read"},
+    {question:"委員長に司会を【任】せる。", answer:"まかせる", type:"read"}
+  ],
+  7:[
+    {question:"多加者で均等に費用をフタンする。", answer:"負担"},
+    {question:"ヨウイに想像できる。", answer:"容易"},
+    {question:"試験にソナえてふだんから勉強する。", answer:"備え"},
+    {question:"道路がフッキュウした。", answer:"復旧"},
+    {question:"文化祭でのヤクワリを決める。", answer:"役割"},
+    {question:"ミジカい文を作る。", answer:"短い"},
+    {question:"実現カノウな案を出す。", answer:"可能"},
+    {question:"あの出来事は理由があってオきた。", answer:"起きた"},
+    {question:"正月にシタしい友人が集まる。", answer:"親しい"},
+    {question:"体力と気力をヤシナう。", answer:"養う"},
+    {question:"ムカシのことを尋ねる。", answer:"昔"},
+    {question:"キチョウな体験。", answer:"貴重"},
+    {question:"日本コユウの言葉。", answer:"固有"},
+    {question:"入学式でシュクジを述べる。", answer:"祝辞"},
+    {question:"大会に向けて練習にセンネンする。", answer:"専念"},
+    {question:"今日の発表がスんでほっとする。", answer:"済んで"},
+    {question:"富士山のトウチョウに成功した。", answer:"登頂"},
+    {question:"雨のため運動会が三日後にノびた。", answer:"延びた"},
+    {question:"世の中の変化がイチジルしい。", answer:"著しい"},
+    {question:"得意になって胸をソらす。", answer:"反らす"},
+    {question:"多加者で均等に費用を【負担】する。", answer:"ふたん", type:"read"},
+    {question:"【容易】に想像できる。", answer:"ようい", type:"read"},
+    {question:"試験に【備】えてふだんから勉強する。", answer:"そなえ", type:"read"},
+    {question:"道路が【復旧】した。", answer:"ふっきゅう", type:"read"},
+    {question:"文化祭での【役割】を決める。", answer:"やくわり", type:"read"},
+    {question:"【短】い文を作る。", answer:"みじかい", type:"read"},
+    {question:"実現【可能】な案を出す。", answer:"かのう", type:"read"},
+    {question:"あの出来事は理由があって【起】きた。", answer:"おきた", type:"read"},
+    {question:"正月に【親】しい友人が集まる。", answer:"したしい", type:"read"},
+    {question:"体力と気力を【養】う。", answer:"やしなう", type:"read"},
+    {question:"【昔】のことを尋ねる。", answer:"むかし", type:"read"},
+    {question:"【貴重】な体験。", answer:"きちょう", type:"read"},
+    {question:"日本【固有】の言葉。", answer:"こゆう", type:"read"},
+    {question:"入学式で【祝辞】を述べる。", answer:"しゅくじ", type:"read"},
+    {question:"大会に向けて練習に【専念】する。", answer:"せんねん", type:"read"},
+    {question:"今日の発表が【済】んでほっとする。", answer:"すんで", type:"read"},
+    {question:"富士山の【登頂】に成功した。", answer:"とうちょう", type:"read"},
+    {question:"雨のため運動会が三日後に【延】びた。", answer:"のびた", type:"read"},
+    {question:"世の中の変化が【著】しい。", answer:"いちじるしい", type:"read"},
+    {question:"得意になって胸を【反】らす。", answer:"そらす", type:"read"}
+  ],
+  8:[
+    {question:"薪をモやす。", answer:"燃やす"},
+    {question:"親友と将来のユメを語り合う。", answer:"夢"},
+    {question:"強い決意をカタめる。", answer:"固める"},
+    {question:"表情にヨロコびが表れている。", answer:"喜び"},
+    {question:"いつも家事にオワれている。", answer:"追われて"},
+    {question:"オンダンで過ごしやすい気候。", answer:"温暖"},
+    {question:"学校のキソクを守る。", answer:"規則"},
+    {question:"クラスのコウカがある。", answer:"効果"},
+    {question:"中学生向けの雑誌をソウカンする。", answer:"創刊"},
+    {question:"彼は町役場にツトめている。", answer:"勤めて"},
+    {question:"悲哀にニた感情を覚える。", answer:"似た"},
+    {question:"ハチクの勢いで勝ち進む。", answer:"破竹"},
+    {question:"生活態度をアラためる制度。", answer:"改める"},
+    {question:"市民がサイバンに参加する。", answer:"裁判"},
+    {question:"子供のスコやかな成長を願う。", answer:"健やか"},
+    {question:"質問者にギャクに問い返す。", answer:"逆に"},
+    {question:"棚にナラぶCDを手に取る。", answer:"並ぶ"},
+    {question:"サクラに対しての思いがフカい。", answer:"深い"},
+    {question:"事業のシュウエキをケイサンする。", answer:"計算"},
+    {question:"浜辺で拾った貝殻をアらう。", answer:"洗う"},
+    {question:"薪を【燃】やす。", answer:"もやす", type:"read"},
+    {question:"親友と将来の【夢】を語り合う。", answer:"ゆめ", type:"read"},
+    {question:"強い決意を【固】める。", answer:"かためる", type:"read"},
+    {question:"表情に【喜】びが表れている。", answer:"よろこび", type:"read"},
+    {question:"いつも家事に【追】われている。", answer:"おわれて", type:"read"},
+    {question:"【温暖】で過ごしやすい気候。", answer:"おんだん", type:"read"},
+    {question:"学校の【規則】を守る。", answer:"きそく", type:"read"},
+    {question:"クラスの【効果】がある。", answer:"こうか", type:"read"},
+    {question:"中学生向けの雑誌を【創刊】する。", answer:"そうかん", type:"read"},
+    {question:"彼は町役場に【勤】めている。", answer:"つとめて", type:"read"},
+    {question:"悲哀に【似】た感情を覚える。", answer:"にた", type:"read"},
+    {question:"【破竹】の勢いで勝ち進む。", answer:"はちく", type:"read"},
+    {question:"生活態度を【改】ためる制度。", answer:"あらめる", type:"read"},
+    {question:"市民が【裁判】に参加する。", answer:"さいばん", type:"read"},
+    {question:"子供の【健】やかな成長を願う。", answer:"すこやか", type:"read"},
+    {question:"質問者に【逆】に問い返す。", answer:"ぎゃくに", type:"read"},
+    {question:"棚に【並】ぶCDを手に取る。", answer:"ならぶ", type:"read"},
+    {question:"サクラに対しての思いが【深】い。", answer:"ふかい", type:"read"},
+    {question:"事業のシュウエキを【計算】する。", answer:"けいさん", type:"read"},
+    {question:"浜辺で拾った貝殻を【洗】らう。", answer:"あう", type:"read"}
+  ],
+  9:[
+    {question:"赤くウれたトマト。", answer:"熟れた"},
+    {question:"歴史にキョウミがある。", answer:"興味"},
+    {question:"テレビがコショウした。", answer:"故障"},
+    {question:"学問に対するシセイ。", answer:"姿勢"},
+    {question:"スジミチを立てて話す。", answer:"筋道"},
+    {question:"相手との距離をチヂめる。", answer:"縮める"},
+    {question:"話だけでも容易にソウゾウできた。", answer:"想像"},
+    {question:"疑問をナげかける。", answer:"投げかける"},
+    {question:"畑にまくヒリョウを作る。", answer:"肥料"},
+    {question:"核廃絶をテイショウする。", answer:"提唱"},
+    {question:"笛のネが響く。", answer:"音"},
+    {question:"自分の言葉にセキニンをもつ。", answer:"責任"},
+    {question:"ザッシを見ながら献立を考える。", answer:"雑誌"},
+    {question:"絵画を見る目をコやす。", answer:"肥やす"},
+    {question:"荷物がカルく感じられる。", answer:"軽く"},
+    {question:"目に鮮やかにウツった。", answer:"映った"},
+    {question:"やってみたらアンガイ簡単だった。", answer:"案外"},
+    {question:"お化け屋敷でヒメイを上げる。", answer:"悲鳴"},
+    {question:"検査で不良品をノゾく。", answer:"除く"},
+    {question:"イサむ心を抑える。", answer:"勇む"},
+    {question:"赤く【熟】れたトマト。", answer:"うれた", type:"read"},
+    {question:"歴史に【興味】がある。", answer:"きょうみ", type:"read"},
+    {question:"テレビが【故障】した。", answer:"こしょう", type:"read"},
+    {question:"学問に対する【姿勢】。", answer:"しせい", type:"read"},
+    {question:"【筋道】を立てて話す。", answer:"すじみち", type:"read"},
+    {question:"相手との距離を【縮】める。", answer:"ちぢめる", type:"read"},
+    {question:"話だけでも容易に【想像】できた。", answer:"そうぞう", type:"read"},
+    {question:"疑問を【投】げかける。", answer:"なげかける", type:"read"},
+    {question:"畑にまく【肥料】を作る。", answer:"ひりょう", type:"read"},
+    {question:"核廃絶を【提唱】する。", answer:"ていしょう", type:"read"},
+    {question:"笛の【音】が響く。", answer:"ね", type:"read"},
+    {question:"自分の言葉に【責任】をもつ。", answer:"せきにん", type:"read"},
+    {question:"【雑誌】を見ながら献立を考える。", answer:"ざっし", type:"read"},
+    {question:"絵画を見る目を【肥】やす。", answer:"こやす", type:"read"},
+    {question:"荷物が【軽】く感じられる。", answer:"かるく", type:"read"},
+    {question:"目に鮮やかに【映】った。", answer:"うつった", type:"read"},
+    {question:"やってみたら【案外】簡単だった。", answer:"あんがい", type:"read"},
+    {question:"お化け屋敷で【悲鳴】を上げる。", answer:"ひめい", type:"read"},
+    {question:"検査で不良品を【除】く。", answer:"のぞく", type:"read"},
+    {question:"【勇】む心を抑える。", answer:"いさむ", type:"read"}
+  ],
+  10:[
+    {question:"宇宙のハてを思い描く。", answer:"果て"},
+    {question:"失敗したニガい経験がある。", answer:"苦い"},
+    {question:"日本のデントウ文化を守る。", answer:"伝統"},
+    {question:"適度な運動で健康をタモつ。", answer:"保つ"},
+    {question:"実験ソウチを組み立てる。", answer:"装置"},
+    {question:"川にソって散歩する。", answer:"沿って"},
+    {question:"水がジョウハツする。", answer:"蒸発"},
+    {question:"商社にシュウショクする。", answer:"就職"},
+    {question:"部屋をコマかく区分する。", answer:"細かく"},
+    {question:"ケワしい表情になった。", answer:"険しい"},
+    {question:"カンラン席から声援を送る。", answer:"観覧"},
+    {question:"思ったよりも水深がアサい。", answer:"浅い"},
+    {question:"専門家の意見をウケタマワる。", answer:"承る"},
+    {question:"芸術のイキにまで達した彫刻。", answer:"域"},
+    {question:"優しいエガオ。", answer:"笑顔"},
+    {question:"オンシの話を聞く。", answer:"恩師"},
+    {question:"カイカクを推進する。", answer:"改革"},
+    {question:"金魚鉢でメダカをカう。", answer:"飼う"},
+    {question:"多くの人とふれあうキカイをもつ。", answer:"機会"},
+    {question:"彼女のクチョウをまねる。", answer:"口調"},
+    {question:"宇宙の【果】てを思い描く。", answer:"はて", type:"read"},
+    {question:"失敗した【苦】い経験がある。", answer:"にがい", type:"read"},
+    {question:"日本の【伝統】文化を守る。", answer:"でんとう", type:"read"},
+    {question:"適度な運動で健康を【保】つ。", answer:"たもつ", type:"read"},
+    {question:"実験【装置】を組み立てる。", answer:"そうち", type:"read"},
+    {question:"川に【沿】って散歩する。", answer:"そって", type:"read"},
+    {question:"水が【蒸発】する。", answer:"じょうはつ", type:"read"},
+    {question:"商社に【就職】する。", answer:"しゅうしょく", type:"read"},
+    {question:"部屋を【細】かく区分する。", answer:"こまかく", type:"read"},
+    {question:"【険】しい表情になった。", answer:"けわしい", type:"read"},
+    {question:"【観覧】席から声援を送る。", answer:"かんらん", type:"read"},
+    {question:"思ったよりも水深が【浅】い。", answer:"あさい", type:"read"},
+    {question:"専門家の意見を【承】る。", answer:"うけたまわる", type:"read"},
+    {question:"芸術の【域】にまで達した彫刻。", answer:"いき", type:"read"},
+    {question:"優しい【笑顔】。", answer:"えがお", type:"read"},
+    {question:"【恩師】の話を聞く。", answer:"おんし", type:"read"},
+    {question:"【改革】を推進する。", answer:"かいかく", type:"read"},
+    {question:"金魚鉢でメダカを【飼】う。", answer:"かう", type:"read"},
+    {question:"多くの人とふれあう【機会】をもつ。", answer:"きかい", type:"read"},
+    {question:"彼女の【口調】をまねる。", answer:"くちょう", type:"read"}
+  ],
+  11:[
+    {question:"犯人がケイサツに捕まる。", answer:"警察"},
+    {question:"アリの巣のコウゾウを調べる。", answer:"構造"},
+    {question:"時間のサをつけた攻撃。", answer:"差"},
+    {question:"看護師のシカクを取得する。", answer:"資格"},
+    {question:"シュクシャクの異なる地図。", answer:"縮尺"},
+    {question:"足跡から動物をスイソクする。", answer:"推測"},
+    {question:"セすじを伸ばして歩く。", answer:"背"},
+    {question:"機械の正しいソウサを学ぶ。", answer:"操作"},
+    {question:"実験結果をホウコクする。", answer:"報告"},
+    {question:"舞台は盛況のうちにヘイマクした。", answer:"閉幕"},
+    {question:"図書館で文献をフクシャする。", answer:"複写"},
+    {question:"美術館でヒゾウの品を展示する。", answer:"秘蔵"},
+    {question:"ガラスの食器はハソンしやすい。", answer:"破損"},
+    {question:"ノウゼイの義務を果たす。", answer:"納税"},
+    {question:"リーダーとしてトウカクを現す。", answer:"頭角"},
+    {question:"音楽を聴くと心がナゴむ。", answer:"和む"},
+    {question:"機械をテイシする。", answer:"停止"},
+    {question:"意味をツタえる。", answer:"伝える"},
+    {question:"タイコの昔。", answer:"太古"},
+    {question:"王にチュウセイを尽くす騎士。", answer:"忠誠"},
+    {question:"犯人が【警察】に捕まる。", answer:"けいさつ", type:"read"},
+    {question:"アリの巣の【構造】を調べる。", answer:"こうぞう", type:"read"},
+    {question:"時間の【差】をつけた攻撃。", answer:"さ", type:"read"},
+    {question:"看護師の【資格】を取得する。", answer:"しかく", type:"read"},
+    {question:"【縮尺】の異なる地図。", answer:"しゅくしゃく", type:"read"},
+    {question:"足跡から動物を【推測】する。", answer:"すいそく", type:"read"},
+    {question:"【背】すじを伸ばして歩く。", answer:"せ", type:"read"},
+    {question:"機械の正しい【操作】を学ぶ。", answer:"そうさ", type:"read"},
+    {question:"実験結果を【報告】する。", answer:"ほうこく", type:"read"},
+    {question:"舞台は盛況のうちに【閉幕】した。", answer:"へいまく", type:"read"},
+    {question:"図書館で文献を【複写】する。", answer:"ふくしゃ", type:"read"},
+    {question:"美術館で【秘蔵】の品を展示する。", answer:"ひぞう", type:"read"},
+    {question:"ガラスの食器は【破損】しやすい。", answer:"はそん", type:"read"},
+    {question:"【納税】の義務を果たす。", answer:"のうぜい", type:"read"},
+    {question:"リーダーとして【頭角】を現す。", answer:"とうかく", type:"read"},
+    {question:"音楽を聴くと心が【和】む。", answer:"なごむ", type:"read"},
+    {question:"機械を【停止】する。", answer:"ていし", type:"read"},
+    {question:"意味を【伝】える。", answer:"つたえる", type:"read"},
+    {question:"【太古】の昔。", answer:"たいこ", type:"read"},
+    {question:"王に【忠誠】を尽くす騎士。", answer:"ちゅうせい", type:"read"}
+  ],
+  12:[
+    {question:"マイキョにいとまがない。", answer:"枚挙"},
+    {question:"ミッセツにかかわる問題。", answer:"密接"},
+    {question:"比較的ヤサしい設問から解く。", answer:"易しい"},
+    {question:"試合をユウセイに進める。", answer:"優勢"},
+    {question:"勝利のヨウインを探る。", answer:"要因"},
+    {question:"世界にほとんどレイを見ない。", answer:"例"},
+    {question:"全国大会出場のロウホウに沸く。", answer:"朗報"},
+    {question:"友達と公園でアソぶ。", answer:"遊ぶ"},
+    {question:"間違ったことにはシタガわない。", answer:"従わない"},
+    {question:"百周年の記念シキテンに出席する。", answer:"式典"},
+    {question:"親のザイサンを受け継ぐ。", answer:"財産"},
+    {question:"シッパイを次に生かす。", answer:"失敗"},
+    {question:"会場のケイビを強化する。", answer:"警備"},
+    {question:"クツウを和らげる薬。", answer:"苦痛"},
+    {question:"報道キカンで働く。", answer:"機関"},
+    {question:"「モナ・リザ」は有名なカイガだ。", answer:"絵画"},
+    {question:"技術者としてのカブが上がる。", answer:"株"},
+    {question:"作戦を実行にウツす。", answer:"移す"},
+    {question:"イキを弾ませて走る子供たち。", answer:"息"},
+    {question:"窓際にオかれた鉢植え。", answer:"置"},
+    {question:"【枚挙】にいとまがない。", answer:"まいきょ", type:"read"},
+    {question:"【密接】にかかわる問題。", answer:"みっせつ", type:"read"},
+    {question:"比較的【易】しい設問から解く。", answer:"やさしい", type:"read"},
+    {question:"試合を【優勢】に進める。", answer:"ゆうせい", type:"read"},
+    {question:"勝利の【要因】を探る。", answer:"よういん", type:"read"},
+    {question:"世界にほとんど【例】を見ない。", answer:"れい", type:"read"},
+    {question:"全国大会出場の【朗報】に沸く。", answer:"ろうほう", type:"read"},
+    {question:"友達と公園で【遊】ぶ。", answer:"あそぶ", type:"read"},
+    {question:"間違ったことには【従】わない。", answer:"したがわない", type:"read"},
+    {question:"百周年の記念【式典】に出席する。", answer:"しきてん", type:"read"},
+    {question:"親の【財産】を受け継ぐ。", answer:"ざいさん", type:"read"},
+    {question:"【失敗】を次に生かす。", answer:"しっぱい", type:"read"},
+    {question:"会場の【警備】を強化する。", answer:"けいび", type:"read"},
+    {question:"【苦痛】を和らげる薬。", answer:"くつう", type:"read"},
+    {question:"報道【機関】で働く。", answer:"きかん", type:"read"},
+    {question:"「モナ・リザ」は有名な【絵画】だ。", answer:"かいが", type:"read"},
+    {question:"技術者としての【株】が上がる。", answer:"かぶ", type:"read"},
+    {question:"作戦を実行に【移】す。", answer:"うつす", type:"read"},
+    {question:"【息】を弾ませて走る子供たち。", answer:"いき", type:"read"},
+    {question:"窓際に【置】かれた鉢植え。", answer:"お", type:"read"}
+  ],
+  13:[
+    {question:"人々がハタを振って応援する。", answer:"旗"},
+    {question:"舞台に主役がトウジョウする。", answer:"登場"},
+    {question:"テツボウで逆上がりをする。", answer:"鉄棒"},
+    {question:"古い街なみがツヅく。", answer:"続く"},
+    {question:"音がタえることなく聞こえる。", answer:"絶える"},
+    {question:"口調にセイジツな人柄が表れる。", answer:"誠実"},
+    {question:"何十シュルイもの木々が生える。", answer:"種類"},
+    {question:"乱れたコキュウを整える。", answer:"呼吸"},
+    {question:"船がキテキを鳴らす。", answer:"汽笛"},
+    {question:"うがいをして風邪をフセぐ。", answer:"防ぐ"},
+    {question:"興味・カンシンのある出来事。", answer:"関心"},
+    {question:"史上初のカイキョを達成する。", answer:"快挙"},
+    {question:"大きくエダを広げた木。", answer:"枝"},
+    {question:"たいへんイギのある旅行だった。", answer:"意義"},
+    {question:"アタリ一面に菜の花畑が広がる。", answer:"辺り"},
+    {question:"おレイの言葉を考える。", answer:"礼"},
+    {question:"ヨケイなことを考える。", answer:"余計"},
+    {question:"果物をユウソウする。", answer:"郵送"},
+    {question:"ヤサしい笑顔を思い浮かべる。", answer:"優しい"},
+    {question:"足首の固定のために包帯をマく。", answer:"巻く"},
+    {question:"人々が【旗】を振って応援する。", answer:"はた", type:"read"},
+    {question:"舞台に主役が【登場】する。", answer:"とうじょう", type:"read"},
+    {question:"【鉄棒】で逆上がりをする。", answer:"てつぼう", type:"read"},
+    {question:"古い街なみが【続】く。", answer:"つづく", type:"read"},
+    {question:"音が【絶】えることなく聞こえる。", answer:"たえる", type:"read"},
+    {question:"口調に【誠実】な人柄が表れる。", answer:"せいじつ", type:"read"},
+    {question:"何十【種類】もの木々が生える。", answer:"しゅるい", type:"read"},
+    {question:"乱れた【呼吸】を整える。", answer:"こきゅう", type:"read"},
+    {question:"船が【汽笛】を鳴らす。", answer:"きてき", type:"read"},
+    {question:"うがいをして風邪を【防】ぐ。", answer:"ふせぐ", type:"read"},
+    {question:"興味・【関心】のある出来事。", answer:"かんしん", type:"read"},
+    {question:"史上初の【快挙】を達成する。", answer:"かいきょ", type:"read"},
+    {question:"大きく【枝】を広げた木。", answer:"えだ", type:"read"},
+    {question:"たいへん【意義】のある旅行だった。", answer:"いぎ", type:"read"},
+    {question:"【辺】り一面に菜の花畑が広がる。", answer:"あたり", type:"read"},
+    {question:"お【礼】の言葉を考える。", answer:"れい", type:"read"},
+    {question:"【余計】なことを考える。", answer:"よけい", type:"read"},
+    {question:"果物を【郵送】する。", answer:"ゆうそう", type:"read"},
+    {question:"【優】しい笑顔を思い浮かべる。", answer:"やさしい", type:"read"},
+    {question:"足首の固定のために包帯を【巻】く。", answer:"まく", type:"read"}
+  ],
+  14:[
+    {question:"帰り道がわからず途方にクれる。", answer:"暮れる"},
+    {question:"彼女はケッキョク主役を引き受けた。", answer:"結局"},
+    {question:"拾ったサイフを交番に届ける。", answer:"財布"},
+    {question:"筋肉がシュウシュクする。", answer:"収縮"},
+    {question:"菓子のセイゾウ工場を見学する。", answer:"製造"},
+    {question:"三日で返すジョウケンで本を借りる。", answer:"条件"},
+    {question:"タテがナナメの解答らん。", answer:"縦"},
+    {question:"書道などの作品がテンジしてある。", answer:"展示"},
+    {question:"出場選手トウロクを済ませる。", answer:"登録"},
+    {question:"バンご飯までには帰る。", answer:"晩"},
+    {question:"フタタび歩きだした。", answer:"再び"},
+    {question:"マドを開けて風を入れる。", answer:"窓"},
+    {question:"トラックで野菜をユソウする。", answer:"輸送"},
+    {question:"寺のレキシを調べた。", answer:"歴史"},
+    {question:"ラストシーンはアッカンだ。", answer:"圧巻"},
+    {question:"国道のカイシュウ工事。", answer:"改修"},
+    {question:"大きくカマえる。", answer:"構える"},
+    {question:"国内向けにキョウキュウされる品。", answer:"供給"},
+    {question:"ケッしてそんなことはしない。", answer:"決して"},
+    {question:"先生のごケンコウをお祈りする。", answer:"健康"},
+    {question:"帰り道がわからず途方に【暮】れる。", answer:"くれる", type:"read"},
+    {question:"彼女は【結局】主役を引き受けた。", answer:"けっきょく", type:"read"},
+    {question:"拾った【財布】を交番に届ける。", answer:"さいふ", type:"read"},
+    {question:"筋肉が【収縮】する。", answer:"しゅうしゅく", type:"read"},
+    {question:"菓子の【製造】工場を見学する。", answer:"せいぞう", type:"read"},
+    {question:"三日で返す【条件】で本を借りる。", answer:"じょうけん", type:"read"},
+    {question:"【縦】がナナメの解答らん。", answer:"たて", type:"read"},
+    {question:"書道などの作品が【展示】してある。", answer:"てんじ", type:"read"},
+    {question:"出場選手【登録】を済ませる。", answer:"とうろく", type:"read"},
+    {question:"【晩】ご飯までには帰る。", answer:"ばん", type:"read"},
+    {question:"【再】び歩きだした。", answer:"ふたたび", type:"read"},
+    {question:"【窓】を開けて風を入れる。", answer:"まど", type:"read"},
+    {question:"トラックで野菜を【輸送】する。", answer:"ゆそう", type:"read"},
+    {question:"寺の【歴史】を調べた。", answer:"れきし", type:"read"},
+    {question:"ラストシーンは【圧巻】だ。", answer:"あっかん", type:"read"},
+    {question:"国道の【改修】工事。", answer:"かいしゅう", type:"read"},
+    {question:"大きく【構】える。", answer:"かまえる", type:"read"},
+    {question:"国内向けに【供給】される品。", answer:"きょうきゅう", type:"read"},
+    {question:"【決】してそんなことはしない。", answer:"けっして", type:"read"},
+    {question:"先生のご【健康】をお祈りする。", answer:"けんこう", type:"read"}
+  ],
+  15:[
+    {question:"巧みに人形をアヤツる。", answer:"操る"},
+    {question:"約束に遅れないようにイソぐ。", answer:"急ぐ"},
+    {question:"目上の人をウヤマう。", answer:"敬う"},
+    {question:"カンゲキするほどおいしい。", answer:"感激"},
+    {question:"道端にある大きなカンバン。", answer:"看板"},
+    {question:"生物間のキョウソウに打ち勝つ。", answer:"競争"},
+    {question:"チームのケッソクが固い。", answer:"結束"},
+    {question:"設計図どおりゲンミツに作る。", answer:"厳密"},
+    {question:"門前町として町がサカえる。", answer:"栄える"},
+    {question:"自然の香りがユタかだ。", answer:"豊か"},
+    {question:"沈黙をヤブる。", answer:"破る"},
+    {question:"何万年もの年月をヘた今日。", answer:"経た"},
+    {question:"クラス代表として意見をノベる。", answer:"述べる"},
+    {question:"ドクソウ的な作品が評価される。", answer:"独創"},
+    {question:"休憩時間をタンシュクする。", answer:"短縮"},
+    {question:"図書委員長としてのセキムを負う。", answer:"責務"},
+    {question:"詳しい説明はショウリャクされている。", answer:"省略"},
+    {question:"本や資料がシュウノウされている。", answer:"収納"},
+    {question:"古い文化をデンショウする。", answer:"伝承"},
+    {question:"多くのロウリョクをかけて作られた作品。", answer:"労力"},
+    {question:"巧みに人形を【操】る。", answer:"あやつる", type:"read"},
+    {question:"約束に遅れないように【急】ぐ。", answer:"いそぐ", type:"read"},
+    {question:"目上の人を【敬】う。", answer:"うやまう", type:"read"},
+    {question:"【感激】するほどおいしい。", answer:"かんげき", type:"read"},
+    {question:"道端にある大きな【看板】。", answer:"かんばん", type:"read"},
+    {question:"生物間の【競争】に打ち勝つ。", answer:"きょうそう", type:"read"},
+    {question:"チームの【結束】が固い。", answer:"けっそく", type:"read"},
+    {question:"設計図どおり【厳密】に作る。", answer:"げんみつ", type:"read"},
+    {question:"門前町として町が【栄】える。", answer:"さかえる", type:"read"},
+    {question:"自然の香りが【豊】かだ。", answer:"ゆたか", type:"read"},
+    {question:"沈黙を【破】る。", answer:"やぶる", type:"read"},
+    {question:"何万年もの年月を【経】た今日。", answer:"へた", type:"read"},
+    {question:"クラス代表として意見を【述】べる。", answer:"のべる", type:"read"},
+    {question:"【独創】的な作品が評価される。", answer:"どくそう", type:"read"},
+    {question:"休憩時間を【短縮】する。", answer:"たんしゅく", type:"read"},
+    {question:"図書委員長としての【責務】を負う。", answer:"せきむ", type:"read"},
+    {question:"詳しい説明は【省略】されている。", answer:"しょうりゃく", type:"read"},
+    {question:"本や資料が【収納】されている。", answer:"しゅうのう", type:"read"},
+    {question:"古い文化を【伝承】する。", answer:"でんしょう", type:"read"},
+    {question:"多くの【労力】をかけて作られた作品。", answer:"ろうりょく", type:"read"}
+  ],
+  16:[
+    {question:"いくつかのキョウクンを学んだ。", answer:"教訓"},
+    {question:"クロウして模型を組み立てる。", answer:"苦労"},
+    {question:"ケンセツ的に考える。", answer:"建設"},
+    {question:"最近、親にサカらうことが減った。", answer:"逆らう"},
+    {question:"バスのシャソウから景色を眺める。", answer:"車窓"},
+    {question:"柿の実が赤くジュクしてきた。", answer:"熟す"},
+    {question:"情報をすばやくショリする。", answer:"処理"},
+    {question:"よりセイミツな図面が必要だ。", answer:"精密"},
+    {question:"重要なニンムを負う。", answer:"任務"},
+    {question:"シュウイに目を配る。", answer:"周囲"},
+    {question:"自然に目がサめる。", answer:"覚める"},
+    {question:"私はガンライ体育が得意である。", answer:"元来"},
+    {question:"また言いアラソうのかと心配する。", answer:"争う"},
+    {question:"日本文化のミナモト。", answer:"源"},
+    {question:"民謡を合唱用にヘンキョクした。", answer:"編曲"},
+    {question:"星空をニクガンで見る。", answer:"肉眼"},
+    {question:"注意事項をデンタツする。", answer:"伝達"},
+    {question:"その量でタりるかわからない。", answer:"足りる"},
+    {question:"リエキにならない商売。", answer:"利益"},
+    {question:"また体育がカイゼンの余地がある。", answer:"改善"},
+    {question:"いくつかの【教訓】を学んだ。", answer:"きょうくん", type:"read"},
+    {question:"【苦労】して模型を組み立てる。", answer:"くろう", type:"read"},
+    {question:"【建設】的に考える。", answer:"けんせつ", type:"read"},
+    {question:"最近、親に【逆】らうことが減った。", answer:"さからう", type:"read"},
+    {question:"バスの【車窓】から景色を眺める。", answer:"しゃそう", type:"read"},
+    {question:"柿の実が赤く【熟】してきた。", answer:"じゅくす", type:"read"},
+    {question:"情報をすばやく【処理】する。", answer:"しょり", type:"read"},
+    {question:"より【精密】な図面が必要だ。", answer:"せいみつ", type:"read"},
+    {question:"重要な【任務】を負う。", answer:"にんむ", type:"read"},
+    {question:"【周囲】に目を配る。", answer:"しゅうい", type:"read"},
+    {question:"自然に目が【覚】める。", answer:"さめる", type:"read"},
+    {question:"私は【元来】体育が得意である。", answer:"がんらい", type:"read"},
+    {question:"また言い【争】うのかと心配する。", answer:"あらそう", type:"read"},
+    {question:"日本文化の【源】。", answer:"みなもと", type:"read"},
+    {question:"民謡を合唱用に【編曲】した。", answer:"へんきょく", type:"read"},
+    {question:"星空を【肉眼】で見る。", answer:"にくがん", type:"read"},
+    {question:"注意事項を【伝達】する。", answer:"でんたつ", type:"read"},
+    {question:"その量で【足】りるかわからない。", answer:"たりる", type:"read"},
+    {question:"【利益】にならない商売。", answer:"りえき", type:"read"},
+    {question:"また体育が【改善】の余地がある。", answer:"かいぜん", type:"read"}
+  ],
+  17:[
+    {question:"ザユウの銘を大切にする。", answer:"座右"},
+    {question:"館長にシュウニンする。", answer:"就任"},
+    {question:"ショウヒ電力を抑える。", answer:"消費"},
+    {question:"文化祭でスンゲキを演じる。", answer:"寸劇"},
+    {question:"周囲の期待を一身にセオう。", answer:"背負う"},
+    {question:"お月様にだんごをソナえる。", answer:"供える"},
+    {question:"タンジュンで面白いゲーム。", answer:"単純"},
+    {question:"現物をチョクセツ見る。", answer:"直接"},
+    {question:"ドクのあるきのこを見分ける。", answer:"毒"},
+    {question:"正しいかどうかハンダンする。", answer:"判断"},
+    {question:"カルタのフダを取る。", answer:"札"},
+    {question:"作品のできばえにマンゾクする。", answer:"満足"},
+    {question:"先発出場する選手をヨソウする。", answer:"予想"},
+    {question:"ワスれてはいけないことはメモする。", answer:"忘れる"},
+    {question:"亀が前をのろのろとアルく。", answer:"歩く"},
+    {question:"カガミを見て髪型を整える。", answer:"鏡"},
+    {question:"私のキョウリは雪国だ。", answer:"郷里"},
+    {question:"カクシンがもてない。", answer:"確信"},
+    {question:"クンレンを必要とする。", answer:"訓練"},
+    {question:"化石を手がかりとしたケンキュウ。", answer:"研究"},
+    {question:"【座右】の銘を大切にする。", answer:"ざゆう", type:"read"},
+    {question:"館長に【就任】する。", answer:"しゅうにん", type:"read"},
+    {question:"【消費】電力を抑える。", answer:"しょうひ", type:"read"},
+    {question:"文化祭で【寸劇】を演じる。", answer:"すんげき", type:"read"},
+    {question:"周囲の期待を一身に【背負】う。", answer:"せおう", type:"read"},
+    {question:"お月様にだんごを【供】える。", answer:"そなえる", type:"read"},
+    {question:"【単純】で面白いゲーム。", answer:"たんじゅん", type:"read"},
+    {question:"現物を【直接】見る。", answer:"ちょくせつ", type:"read"},
+    {question:"【毒】のあるきのこを見分ける。", answer:"どく", type:"read"},
+    {question:"正しいかどうか【判断】する。", answer:"はんだん", type:"read"},
+    {question:"カルタの【札】を取る。", answer:"ふだ", type:"read"},
+    {question:"作品のできばえに【満足】する。", answer:"まんぞく", type:"read"},
+    {question:"先発出場する選手を【予想】する。", answer:"よそう", type:"read"},
+    {question:"【忘】れてはいけないことはメモする。", answer:"わすれる", type:"read"},
+    {question:"亀が前をのろのろと【歩】く。", answer:"あるく", type:"read"},
+    {question:"【鏡】を見て髪型を整える。", answer:"かがみ", type:"read"},
+    {question:"私の【郷里】は雪国だ。", answer:"きょうり", type:"read"},
+    {question:"【確信】がもてない。", answer:"かくしん", type:"read"},
+    {question:"【訓練】を必要とする。", answer:"くんれん", type:"read"},
+    {question:"化石を手がかりとした【研究】。", answer:"けんきゅう", type:"read"}
+  ],
+  18:[
+    {question:"新しい校舎をケンチクする。", answer:"建築"},
+    {question:"現場がコンランする。", answer:"混乱"},
+    {question:"厳しいザンショが続いている。", answer:"残暑"},
+    {question:"文化交流でシンゼンを深める。", answer:"親善"},
+    {question:"討論会の司会をツトめる。", answer:"務める"},
+    {question:"将来へのテンボウが開ける。", answer:"展望"},
+    {question:"他人からのヒハンに耳を傾ける。", answer:"批判"},
+    {question:"さまざまな鳥がトんでいる。", answer:"飛ぶ"},
+    {question:"市場で新鮮な野菜がバイバイされる。", answer:"売買"},
+    {question:"ケーキが一切れノコる。", answer:"残る"},
+    {question:"定規を隣の人にカりる。", answer:"借りる"},
+    {question:"キョクチ的な流行が見られる。", answer:"局地"},
+    {question:"曲がりカドで止まる。", answer:"角"},
+    {question:"主要な役割をエンじる。", answer:"演じる"},
+    {question:"山のイタダキを目指す。", answer:"頂"},
+    {question:"雲を見て綿菓子をレンソウする。", answer:"連想"},
+    {question:"リッパな言葉は言えない。", answer:"立派"},
+    {question:"事実にモトづいた見解。", answer:"基づいた"},
+    {question:"人柄はホショウつきである。", answer:"保証"},
+    {question:"カリにテープでとめておく。", answer:"仮"},
+    {question:"新しい校舎を【建築】する。", answer:"けんちく", type:"read"},
+    {question:"現場が【混乱】する。", answer:"こんらん", type:"read"},
+    {question:"厳しい【残暑】が続いている。", answer:"ざんしょ", type:"read"},
+    {question:"文化交流で【親善】を深める。", answer:"しんぜん", type:"read"},
+    {question:"討論会の司会を【務】める。", answer:"つとめる", type:"read"},
+    {question:"将来への【展望】が開ける。", answer:"てんぼう", type:"read"},
+    {question:"他人からの【批判】に耳を傾ける。", answer:"ひはん", type:"read"},
+    {question:"さまざまな鳥が【飛】んでいる。", answer:"とぶ", type:"read"},
+    {question:"市場で新鮮な野菜が【売買】される。", answer:"ばいばい", type:"read"},
+    {question:"ケーキが一切れ【残】る。", answer:"のこる", type:"read"},
+    {question:"定規を隣の人に【借】りる。", answer:"かりる", type:"read"},
+    {question:"【局地】的な流行が見られる。", answer:"きょくち", type:"read"},
+    {question:"曲がり【角】で止まる。", answer:"かど", type:"read"},
+    {question:"主要な役割を【演】じる。", answer:"えんじる", type:"read"},
+    {question:"山の【頂】を目指す。", answer:"いただき", type:"read"},
+    {question:"雲を見て綿菓子を【連想】する。", answer:"れんそう", type:"read"},
+    {question:"【立派】な言葉は言えない。", answer:"りっぱ", type:"read"},
+    {question:"事実に【基】づいた見解。", answer:"もとづいた", type:"read"},
+    {question:"人柄は【保証】つきである。", answer:"ほしょう", type:"read"},
+    {question:"【仮】にテープでとめておく。", answer:"かり", type:"read"}
+  ],
+  19:[
+    {question:"カクイツ的な作品が多い。", answer:"画一"},
+    {question:"タイキョク的な視点。", answer:"大局"},
+    {question:"チスイ工事が終わる。", answer:"治水"},
+    {question:"環境問題についてトウギする。", answer:"討議"},
+    {question:"ドラマのツウカイなシーン。", answer:"痛快"},
+    {question:"料理が白い皿にハえる。", answer:"映える"},
+    {question:"フイに目がくらんだ。", answer:"不意"},
+    {question:"学校でヒナン訓練を行う。", answer:"避難"},
+    {question:"里山は自然のホウコだ。", answer:"宝庫"},
+    {question:"マズしい時代を経験する。", answer:"貧しい"},
+    {question:"仏教のムジョウという考え方。", answer:"無常"},
+    {question:"今月のヤチンを払う。", answer:"家賃"},
+    {question:"選手の交代をヨウキュウする。", answer:"要求"},
+    {question:"明日の準備にヨネンがない。", answer:"余念"},
+    {question:"仲間とのレンタイ感が生まれる。", answer:"連帯"},
+    {question:"ソッセンして仕事を手伝う。", answer:"率先"},
+    {question:"パトカーのセンドウで移動する。", answer:"先導"},
+    {question:"ソウセツされて間もない学校。", answer:"創設"},
+    {question:"とてもシンセツなお巡りさん。", answer:"親切"},
+    {question:"部屋のショウジを貼り替える。", answer:"障子"},
+    {question:"【画一】的な作品が多い。", answer:"かくいつ", type:"read"},
+    {question:"【大局】的な視点。", answer:"たいきょく", type:"read"},
+    {question:"【治水】工事が終わる。", answer:"ちすい", type:"read"},
+    {question:"環境問題について【討議】する。", answer:"とうぎ", type:"read"},
+    {question:"ドラマの【痛快】なシーン。", answer:"つうかい", type:"read"},
+    {question:"料理が白い皿に【映】える。", answer:"はえる", type:"read"},
+    {question:"【不意】に目がくらんだ。", answer:"ふい", type:"read"},
+    {question:"学校で【避難】訓練を行う。", answer:"ひなん", type:"read"},
+    {question:"里山は自然の【宝庫】だ。", answer:"ほうこ", type:"read"},
+    {question:"【貧】しい時代を経験する。", answer:"まずしい", type:"read"},
+    {question:"仏教の【無常】という考え方。", answer:"むじょう", type:"read"},
+    {question:"今月の【家賃】を払う。", answer:"やちん", type:"read"},
+    {question:"選手の交代を【要求】する。", answer:"ようきゅう", type:"read"},
+    {question:"明日の準備に【余念】がない。", answer:"よねん", type:"read"},
+    {question:"仲間との【連帯】感が生まれる。", answer:"れんたい", type:"read"},
+    {question:"【率先】して仕事を手伝う。", answer:"そっせん", type:"read"},
+    {question:"パトカーの【先導】で移動する。", answer:"せんどう", type:"read"},
+    {question:"【創設】されて間もない学校。", answer:"そうせつ", type:"read"},
+    {question:"とても【親切】なお巡りさん。", answer:"しんせつ", type:"read"},
+    {question:"部屋の【障子】を貼り替える。", answer:"しょうじ", type:"read"}
+  ],
+  20:[
+    {question:"風が吹いたシュンカンに旗がなびく。", answer:"瞬間"},
+    {question:"欲望をジュウソクする手段。", answer:"充足"},
+    {question:"試合でジッセキをあげた。", answer:"実績"},
+    {question:"別の可能性をサグる。", answer:"探る"},
+    {question:"コクモツの収穫に追われる。", answer:"穀物"},
+    {question:"三か月のコウカイに出る。", answer:"航海"},
+    {question:"社会に出てケンブンを広める。", answer:"見聞"},
+    {question:"自分の行為の価値をギンミする。", answer:"吟味"},
+    {question:"人生のキュウキョクの目的。", answer:"究極"},
+    {question:"友達と約束をカわす。", answer:"交わす"},
+    {question:"図書館をカイホウする。", answer:"開放"},
+    {question:"彼はオンコウな人柄である。", answer:"温厚"},
+    {question:"偉人の言葉をインヨウする。", answer:"引用"},
+    {question:"イッセイに手を挙げる。", answer:"一斉"},
+    {question:"料金タイケイを明らかにする。", answer:"体系"},
+    {question:"アラたに判明した内容。", answer:"新た"},
+    {question:"自分の記録にチョウセンする。", answer:"挑戦"},
+    {question:"卒業して仕事につく。", answer:"就く"},
+    {question:"トウゼン、みんな反対した。", answer:"当然"},
+    {question:"トッケン階級に属する。", answer:"特権"},
+    {question:"風が吹いた【瞬間】に旗がなびく。", answer:"しゅんかん", type:"read"},
+    {question:"欲望を【充足】する手段。", answer:"じゅうそく", type:"read"},
+    {question:"試合で【実績】をあげた。", answer:"じっせき", type:"read"},
+    {question:"別の可能性を【探】る。", answer:"さぐる", type:"read"},
+    {question:"【穀物】の収穫に追われる。", answer:"こくもつ", type:"read"},
+    {question:"三か月の【航海】に出る。", answer:"こうかい", type:"read"},
+    {question:"社会に出て【見聞】を広める。", answer:"けんぶん", type:"read"},
+    {question:"自分の行為の価値を【吟味】する。", answer:"ぎんみ", type:"read"},
+    {question:"人生の【究極】の目的。", answer:"きゅうきょく", type:"read"},
+    {question:"友達と約束を【交】わす。", answer:"かわす", type:"read"},
+    {question:"図書館を【開放】する。", answer:"かいほう", type:"read"},
+    {question:"彼は【温厚】な人柄である。", answer:"おんこう", type:"read"},
+    {question:"偉人の言葉を【引用】する。", answer:"いんよう", type:"read"},
+    {question:"【一斉】に手を挙げる。", answer:"いっせい", type:"read"},
+    {question:"料金【体系】を明らかにする。", answer:"たいけい", type:"read"},
+    {question:"【新】たに判明した内容。", answer:"あらた", type:"read"},
+    {question:"自分の記録に【挑戦】する。", answer:"ちょうせん", type:"read"},
+    {question:"卒業して仕事に【就】く。", answer:"つく", type:"read"},
+    {question:"【当然】、みんな反対した。", answer:"とうぜん", type:"read"},
+    {question:"【特権】階級に属する。", answer:"とっけん", type:"read"}
+  ],
+  21:[
+    {question:"万国ハクラン会が開催された。", answer:"博覧"},
+    {question:"光が水面に当たってハンシャする。", answer:"反射"},
+    {question:"自由に使える時間がフえる。", answer:"増える"},
+    {question:"傷口にホウタイを巻く。", answer:"包帯"},
+    {question:"舞台のマクが上がる。", answer:"幕"},
+    {question:"壁画をモシャする。", answer:"模写"},
+    {question:"ヨウジが親に質問を繰り返す。", answer:"幼児"},
+    {question:"ロウドウ時間の長さを比較する。", answer:"労働"},
+    {question:"湯のみに茶をソソぐ。", answer:"注ぐ"},
+    {question:"ソセンを敬う。", answer:"祖先"},
+    {question:"エネルギー消費をセツヤクする。", answer:"節約"},
+    {question:"新しい計画をスイシンする。", answer:"推進"},
+    {question:"桜の苗木をショクジュする。", answer:"植樹"},
+    {question:"優勝のシュクガ会が開かれる。", answer:"祝賀"},
+    {question:"海外旅行でシヤをひろげる。", answer:"視野"},
+    {question:"キャンプのサンカ者を募る。", answer:"参加"},
+    {question:"サクバンから雨が降り続いている。", answer:"昨晩"},
+    {question:"時間をゲンシュするよう心がける。", answer:"厳守"},
+    {question:"コウギに解釈できる表現。", answer:"広義"},
+    {question:"ケンゼンな考えを抱く。", answer:"健全"},
+    {question:"万国【博覧】会が開催された。", answer:"はくらん", type:"read"},
+    {question:"光が水面に当たって【反射】する。", answer:"はんしゃ", type:"read"},
+    {question:"自由に使える時間が【増】える。", answer:"ふえる", type:"read"},
+    {question:"傷口に【包帯】を巻く。", answer:"ほうたい", type:"read"},
+    {question:"舞台の【幕】が上がる。", answer:"まく", type:"read"},
+    {question:"壁画を【模写】する。", answer:"もしゃ", type:"read"},
+    {question:"【幼児】が親に質問を繰り返す。", answer:"ようじ", type:"read"},
+    {question:"【労働】時間の長さを比較する。", answer:"ろうどう", type:"read"},
+    {question:"湯のみに茶を【注】ぐ。", answer:"そそぐ", type:"read"},
+    {question:"【祖先】を敬う。", answer:"そせん", type:"read"},
+    {question:"エネルギー消費を【節約】する。", answer:"せつやく", type:"read"},
+    {question:"新しい計画を【推進】する。", answer:"すいしん", type:"read"},
+    {question:"桜の苗木を【植樹】する。", answer:"しょくじゅ", type:"read"},
+    {question:"優勝の【祝賀】会が開かれる。", answer:"しゅくが", type:"read"},
+    {question:"海外旅行で【視野】をひろげる。", answer:"しや", type:"read"},
+    {question:"キャンプの【参加】者を募る。", answer:"さんか", type:"read"},
+    {question:"【昨晩】から雨が降り続いている。", answer:"さくばん", type:"read"},
+    {question:"時間を【厳守】するよう心がける。", answer:"げんしゅ", type:"read"},
+    {question:"【広義】に解釈できる表現。", answer:"こうぎ", type:"read"},
+    {question:"【健全】な考えを抱く。", answer:"けんぜん", type:"read"}
+  ],
+  22:[
+    {question:"日本有数のコクソウ地帯。", answer:"穀倉"},
+    {question:"踏切でケイホウが鳴る。", answer:"警報"},
+    {question:"キョクセツや困難を乗り越える。", answer:"曲折"},
+    {question:"観客のキタイに応える。", answer:"期待"},
+    {question:"強風で屋根のアンテナがカタムく。", answer:"傾く"},
+    {question:"豆電球と電池をつなぐカイロ。", answer:"回路"},
+    {question:"色鮮やかなじゅうたんをオる。", answer:"織る"},
+    {question:"学校新聞をインサツする。", answer:"印刷"},
+    {question:"彼女の行動は人々に勇気をアタえた。", answer:"与えた"},
+    {question:"客からの問い合わせにタイショする。", answer:"対処"},
+    {question:"将来に備えてチョキンする。", answer:"貯金"},
+    {question:"偉人のドウゾウを建てる。", answer:"銅像"},
+    {question:"種子がハツガする。", answer:"発芽"},
+    {question:"フクシ問題について考える。", answer:"福祉"},
+    {question:"ボウハンカメラを設置する。", answer:"防犯"},
+    {question:"有名人をマヂカに見る。", answer:"間近"},
+    {question:"子供連れをユウセンして案内する。", answer:"優先"},
+    {question:"会場全体を華やかにヨソオう。", answer:"装う"},
+    {question:"大きなソシキを作る。", answer:"組織"},
+    {question:"新商品をセンデンする。", answer:"宣伝"},
+    {question:"日本有数の【穀倉】地帯。", answer:"こくそう", type:"read"},
+    {question:"踏切で【警報】が鳴る。", answer:"けいほう", type:"read"},
+    {question:"【曲折】や困難を乗り越える。", answer:"きょくせつ", type:"read"},
+    {question:"観客の【期待】に応える。", answer:"きたい", type:"read"},
+    {question:"強風で屋根のアンテナが【傾】く。", answer:"かたむく", type:"read"},
+    {question:"豆電球と電池をつなぐ【回路】。", answer:"かいろ", type:"read"},
+    {question:"色鮮やかなじゅうたんを【織】る。", answer:"おる", type:"read"},
+    {question:"学校新聞を【印刷】する。", answer:"いんさつ", type:"read"},
+    {question:"彼女の行動は人々に勇気を【与】えた。", answer:"あたえた", type:"read"},
+    {question:"客からの問い合わせに【対処】する。", answer:"たいしょ", type:"read"},
+    {question:"将来に備えて【貯金】する。", answer:"ちょきん", type:"read"},
+    {question:"偉人の【銅像】を建てる。", answer:"どうぞう", type:"read"},
+    {question:"種子が【発芽】する。", answer:"はつが", type:"read"},
+    {question:"【福祉】問題について考える。", answer:"ふくし", type:"read"},
+    {question:"【防犯】を設置する。", answer:"ぼうはんかめら", type:"read"},
+    {question:"有名人を【間近】に見る。", answer:"まぢか", type:"read"},
+    {question:"子供連れを【優先】して案内する。", answer:"ゆうせん", type:"read"},
+    {question:"会場全体を華やかに【装】う。", answer:"よそおう", type:"read"},
+    {question:"大きな【組織】を作る。", answer:"そしき", type:"read"},
+    {question:"新商品を【宣伝】する。", answer:"せんでん", type:"read"}
+  ],
+  23:[
+    {question:"新型の旅客機がシュウコウした。", answer:"就航"},
+    {question:"ショウメイが暗くてよく見えない。", answer:"照明"},
+    {question:"コンナンな目に遭う。", answer:"困難"},
+    {question:"彼の考えにキョウメイした。", answer:"共鳴"},
+    {question:"けんかをサバく。", answer:"裁く"},
+    {question:"独自の手法をカクリツする。", answer:"確立"},
+    {question:"オドロいて大きな声を上げる。", answer:"驚いて"},
+    {question:"作家がゲンコウを書く。", answer:"原稿"},
+    {question:"チームイチガンとなって戦う。", answer:"一丸"},
+    {question:"遺跡をタズねるツアー。", answer:"訪ねる"},
+    {question:"ジッサイに自分の目で見る。", answer:"実際"},
+    {question:"日曜日はツゴウが悪い。", answer:"都合"},
+    {question:"温室で花をサイバイする。", answer:"栽培"},
+    {question:"国家をトウチする地位。", answer:"統治"},
+    {question:"人一倍ハナがきく。", answer:"鼻"},
+    {question:"消化キカンのはたらき。", answer:"器官"},
+    {question:"ジャズ音楽をアイコウする。", answer:"愛好"},
+    {question:"無菌状態のままホカンされている。", answer:"保管"},
+    {question:"どのケーキにするかマヨう。", answer:"迷う"},
+    {question:"科学技術が発達したコウザイ。", answer:"功罪"},
+    {question:"新型の旅客機が【就航】した。", answer:"しゅうこう", type:"read"},
+    {question:"【照明】が暗くてよく見えない。", answer:"しょうめい", type:"read"},
+    {question:"【困難】な目に遭う。", answer:"こんなん", type:"read"},
+    {question:"彼の考えに【共鳴】した。", answer:"きょうめい", type:"read"},
+    {question:"けんかを【裁】く。", answer:"さばく", type:"read"},
+    {question:"独自の手法を【確立】する。", answer:"かくりつ", type:"read"},
+    {question:"【驚】いて大きな声を上げる。", answer:"おどろいて", type:"read"},
+    {question:"作家が【原稿】を書く。", answer:"げんこう", type:"read"},
+    {question:"【一丸】となって戦う。", answer:"ちーむいちがん", type:"read"},
+    {question:"遺跡を【訪】ねるツアー。", answer:"たずねる", type:"read"},
+    {question:"【実際】に自分の目で見る。", answer:"じっさい", type:"read"},
+    {question:"日曜日は【都合】が悪い。", answer:"つごう", type:"read"},
+    {question:"温室で花を【栽培】する。", answer:"さいばい", type:"read"},
+    {question:"国家を【統治】する地位。", answer:"とうち", type:"read"},
+    {question:"人一倍【鼻】がきく。", answer:"はな", type:"read"},
+    {question:"消化【器官】のはたらき。", answer:"きかん", type:"read"},
+    {question:"ジャズ音楽を【愛好】する。", answer:"あいこう", type:"read"},
+    {question:"無菌状態のまま【保管】されている。", answer:"ほかん", type:"read"},
+    {question:"どのケーキにするか【迷】う。", answer:"まよう", type:"read"},
+    {question:"科学技術が発達した【功罪】。", answer:"こうざい", type:"read"}
+  ],
+  24:[
+    {question:"瓶の口をミッペイする。", answer:"密閉"},
+    {question:"胸に大望をヤドす。", answer:"宿す"},
+    {question:"ファッションで大切なヨウソ。", answer:"要素"},
+    {question:"見たい番組をロクガする。", answer:"録画"},
+    {question:"仕事量にソウトウする賃金。", answer:"相当"},
+    {question:"フウヒョウに惑わされるのを防ぐ。", answer:"風評"},
+    {question:"自由がセイヤクされる恐れがある。", answer:"制約"},
+    {question:"紅茶にサトウを入れる。", answer:"砂糖"},
+    {question:"親コウコウする。", answer:"孝行"},
+    {question:"彼の信念に心からケイフクする。", answer:"敬服"},
+    {question:"虫たちがシソンを残す。", answer:"子孫"},
+    {question:"キントウに切り分ける。", answer:"均等"},
+    {question:"彼の提案をショウニンする。", answer:"承認"},
+    {question:"隣県とのキョウカイを調べる。", answer:"境界"},
+    {question:"サイガイに備える。", answer:"災害"},
+    {question:"遠いコキョウの地を思う。", answer:"故郷"},
+    {question:"クラスのシュウセイを調べる。", answer:"習性"},
+    {question:"平和をキキュウする。", answer:"希求"},
+    {question:"カクベツに高価なものはない。", answer:"格別"},
+    {question:"作者のシュチョウを捉える。", answer:"主張"},
+    {question:"瓶の口を【密閉】する。", answer:"みっぺい", type:"read"},
+    {question:"胸に大望を【宿】す。", answer:"やどす", type:"read"},
+    {question:"ファッションで大切な【要素】。", answer:"ようそ", type:"read"},
+    {question:"見たい番組を【録画】する。", answer:"ろくが", type:"read"},
+    {question:"仕事量に【相当】する賃金。", answer:"そうとう", type:"read"},
+    {question:"【風評】に惑わされるのを防ぐ。", answer:"ふうひょう", type:"read"},
+    {question:"自由が【制約】される恐れがある。", answer:"せいやく", type:"read"},
+    {question:"紅茶に【砂糖】を入れる。", answer:"さとう", type:"read"},
+    {question:"親【孝行】する。", answer:"こうこう", type:"read"},
+    {question:"彼の信念に心から【敬服】する。", answer:"けいふく", type:"read"},
+    {question:"虫たちが【子孫】を残す。", answer:"しそん", type:"read"},
+    {question:"【均等】に切り分ける。", answer:"きんとう", type:"read"},
+    {question:"彼の提案を【承認】する。", answer:"しょうにん", type:"read"},
+    {question:"隣県との【境界】を調べる。", answer:"きょうかい", type:"read"},
+    {question:"【災害】に備える。", answer:"さいがい", type:"read"},
+    {question:"遠い【故郷】の地を思う。", answer:"こきょう", type:"read"},
+    {question:"クラスの【習性】を調べる。", answer:"しゅうせい", type:"read"},
+    {question:"平和を【希求】する。", answer:"ききゅう", type:"read"},
+    {question:"【格別】に高価なものはない。", answer:"かくべつ", type:"read"},
+    {question:"作者の【主張】を捉える。", answer:"しゅちょう", type:"read"}
+  ],
+  25:[
+    {question:"私の友達にはヨウキな人が多い。", answer:"陽気"},
+    {question:"取引先に品物をオサめる。", answer:"納める"},
+    {question:"料理のウデを磨く。", answer:"腕"},
+    {question:"対応を役員にイニンする。", answer:"委任"},
+    {question:"アいてるほうの手でメモをとる。", answer:"空いてる"},
+    {question:"チョメイな音楽家。", answer:"著名"},
+    {question:"頭をカイテンさせる。", answer:"回転"},
+    {question:"国会でトウロンする。", answer:"討論"},
+    {question:"机の上をトトノえる。", answer:"整える"},
+    {question:"ヒニクにならないよう言葉を選ぶ。", answer:"皮肉"},
+    {question:"殿様に対してブレイな態度をとる。", answer:"無礼"},
+    {question:"ホンリョウを発揮する。", answer:"本領"},
+    {question:"マンメンの笑みを浮かべる。", answer:"満面"},
+    {question:"天候の変化のヨチョウをとらえる。", answer:"予兆"},
+    {question:"二日間、旅行で家をルスにした。", answer:"留守"},
+    {question:"雨天をソウテイして計画を練る。", answer:"想定"},
+    {question:"シンカン書が棚に並ぶ。", answer:"新刊"},
+    {question:"ヨブンな枝を切り落とす。", answer:"余分"},
+    {question:"努力がトロウに終わらないよう祈る。", answer:"徒労"},
+    {question:"役員のニンキは一年である。", answer:"任期"},
+    {question:"私の友達には【陽気】な人が多い。", answer:"ようき", type:"read"},
+    {question:"取引先に品物を【納】める。", answer:"おさめる", type:"read"},
+    {question:"料理の【腕】を磨く。", answer:"うで", type:"read"},
+    {question:"対応を役員に【委任】する。", answer:"いにん", type:"read"},
+    {question:"【空】いてるほうの手でメモをとる。", answer:"あいてる", type:"read"},
+    {question:"【著名】な音楽家。", answer:"ちょめい", type:"read"},
+    {question:"頭を【回転】させる。", answer:"かいてん", type:"read"},
+    {question:"国会で【討論】する。", answer:"とうろん", type:"read"},
+    {question:"机の上を【整】える。", answer:"ととのえる", type:"read"},
+    {question:"【皮肉】にならないよう言葉を選ぶ。", answer:"ひにく", type:"read"},
+    {question:"殿様に対して【無礼】な態度をとる。", answer:"ぶれい", type:"read"},
+    {question:"【本領】を発揮する。", answer:"ほんりょう", type:"read"},
+    {question:"【満面】の笑みを浮かべる。", answer:"まんめん", type:"read"},
+    {question:"天候の変化の【予兆】をとらえる。", answer:"よちょう", type:"read"},
+    {question:"二日間、旅行で家を【留守】にした。", answer:"るす", type:"read"},
+    {question:"雨天を【想定】して計画を練る。", answer:"そうてい", type:"read"},
+    {question:"【新刊】書が棚に並ぶ。", answer:"しんかん", type:"read"},
+    {question:"【余分】な枝を切り落とす。", answer:"よぶん", type:"read"},
+    {question:"努力が【徒労】に終わらないよう祈る。", answer:"とろう", type:"read"},
+    {question:"役員の【任期】は一年である。", answer:"にんき", type:"read"}
+  ],
+  26:[
+    {question:"ゼンリョウな性格。", answer:"善良"},
+    {question:"新しい雑誌のソウカン号を読む。", answer:"創刊"},
+    {question:"客人をカンタイする。", answer:"歓待"},
+    {question:"研究者も手つかずのリョウイキ。", answer:"領域"},
+    {question:"ワカい先生が着任する。", answer:"若い"},
+    {question:"言葉を【取捨】選択する。", answer:"しゅしゃ", type:"read"},
+    {question:"【皮革】のくつを買う。", answer:"ひかく", type:"read"},
+    {question:"正式な【呼称】を調べる。", answer:"こしょう", type:"read"},
+    {question:"政治問題を【論評】する。", answer:"ろんひょう", type:"read"},
+    {question:"【至】らない点を直す。", answer:"いたらない", type:"read"}
+  ]
+  // 26:[ {question:"...", answer:"..."}, ... ],
+  // ↑ このように追加していけば No.100 まで拡張できます。
+};
+
+const MAX_NO = 100; // トップ画面に表示するNoの最大数
+const LS_KEY_RECORDS = "mabuchiKanji_records_v2";
+const LS_KEY_WRONG   = "mabuchiKanji_wrong_v1";
+const LS_KEY_SETTING = "mabuchiKanji_setting_v1";
+
+/* ==========================================================================
+   ■ カテゴリ定義（本のもくじに準拠）
+   トップ画面はこのカテゴリ単位で表示し、各カテゴリの中でNo.を選ぶ2階層構成にする。
+   range は [開始No, 終了No]。
+   ========================================================================== */
+const CATEGORIES = [
+  { title:"公立の書き",   range:[1,25],   icon:"🏫", color:"cat-blue"   },
+  { title:"私立の書き",   range:[26,40],  icon:"🎓", color:"cat-purple" },
+  { title:"公立の読み",   range:[41,55],  icon:"📖", color:"cat-green"  },
+  { title:"私立の読み",   range:[56,60],  icon:"📘", color:"cat-yellow" },
+  { title:"熟語の構成",   range:[61,62],  icon:"🧩", color:"cat-pink"   },
+  { title:"三字熟語",     range:[63,65],  icon:"🀄", color:"cat-blue"   },
+  { title:"四字熟語",     range:[66,70],  icon:"🈵", color:"cat-purple" },
+  { title:"ことわざ・同訓異字", range:[71,80], icon:"💬", color:"cat-green" },
+  { title:"故事成語・同音異字", range:[81,90], icon:"📜", color:"cat-yellow" },
+  { title:"同音異義語・類義語・対義語", range:[91,100], icon:"🔤", color:"cat-pink" }
+];
+
+
+/* ==========================================================================
+   ■ ユーティリティ関数
+   ========================================================================== */
+
+// 配列をシャッフルして新しい配列を返す（Fisher–Yates）
+function shuffleArray(arr){
+  const a = arr.slice();
+  for(let i=a.length-1;i>0;i--){
+    const j = Math.floor(Math.random()*(i+1));
+    [a[i],a[j]] = [a[j],a[i]];
+  }
+  return a;
+}
+
+// localStorageから安全に読み込む
+function loadLS(key, fallback){
+  try{
+    const raw = localStorage.getItem(key);
+    if(!raw) return fallback;
+    return JSON.parse(raw);
+  }catch(e){
+    return fallback;
+  }
+}
+function saveLS(key, value){
+  try{
+    localStorage.setItem(key, JSON.stringify(value));
+  }catch(e){ /* 保存に失敗しても無視（アプリは継続動作） */ }
+}
+
+// HTMLエスケープ（問題文に記号が入っても壊れないように）
+function esc(str){
+  return String(str).replace(/[&<>"']/g, c => ({
+    "&":"&amp;", "<":"&lt;", ">":"&gt;", '"':"&quot;", "'":"&#39;"
+  }[c]));
+}
+
+
+/* ==========================================================================
+   ■ 記録・間違いリストのデータ管理
+   4択クイズを廃止したため、記録は「挑戦回数」「パーフェクト回数」のみ管理する。
+   ========================================================================== */
+let records = loadLS(LS_KEY_RECORDS, {});
+// records[no] = { attempts, perfects }
+
+let wrongMap = loadLS(LS_KEY_WRONG, {});
+// wrongMap[no] = [wordListsのインデックス, ...]（重複なし）
+
+let setting = loadLS(LS_KEY_SETTING, { bgm:true, se:true });
+
+function getRecord(no){
+  if(!records[no]){
+    records[no] = { attempts:0, perfects:0, lastOk:null, lastTotal:null, lastDate:null };
+  }else{
+    // 旧バージョンのデータに新フィールドを補完（後方互換）
+    if(records[no].lastOk === undefined)    records[no].lastOk = null;
+    if(records[no].lastTotal === undefined) records[no].lastTotal = null;
+    if(records[no].lastDate === undefined)  records[no].lastDate = null;
+  }
+  return records[no];
+}
+
+// ISO日付文字列を「7/18」のような短い表記に変換
+function formatDateShort(iso){
+  if(!iso) return "";
+  const d = new Date(iso);
+  if(isNaN(d.getTime())) return "";
+  return `${d.getMonth()+1}/${d.getDate()}`;
+}
+
+function addWrong(no, idx){
+  if(!wrongMap[no]) wrongMap[no] = [];
+  if(!wrongMap[no].includes(idx)) wrongMap[no].push(idx);
+  saveLS(LS_KEY_WRONG, wrongMap);
+}
+function removeWrong(no, idx){
+  if(!wrongMap[no]) return;
+  wrongMap[no] = wrongMap[no].filter(i => i !== idx);
+  saveLS(LS_KEY_WRONG, wrongMap);
+}
+function getWrongCount(no){
+  return (wrongMap[no] || []).length;
+}
+
+
+/* ==========================================================================
+   ■ WebAudio API による効果音・BGM
+   Safariの自動再生制限に対応するため、最初のタップでAudioContextを生成／再開する。
+   ========================================================================== */
+let audioCtx = null;
+let bgmTimer = null;
+let bgmStep = 0;
+
+function ensureAudio(){
+  if(!audioCtx){
+    const AC = window.AudioContext || window.webkitAudioContext;
+    audioCtx = new AC();
+  }
+  if(audioCtx.state === "suspended"){
+    audioCtx.resume();
+  }
+}
+
+// 単音を鳴らす基本関数
+function playTone(freq, startTime, duration, type="sine", gainValue=0.18){
+  if(!audioCtx) return;
+  const osc = audioCtx.createOscillator();
+  const gain = audioCtx.createGain();
+  osc.type = type;
+  osc.frequency.setValueAtTime(freq, startTime);
+  gain.gain.setValueAtTime(0.0001, startTime);
+  gain.gain.exponentialRampToValueAtTime(gainValue, startTime + 0.02);
+  gain.gain.exponentialRampToValueAtTime(0.0001, startTime + duration);
+  osc.connect(gain);
+  gain.connect(audioCtx.destination);
+  osc.start(startTime);
+  osc.stop(startTime + duration + 0.05);
+}
+
+function playSE(kind){
+  if(!setting.se) return;
+  ensureAudio();
+  const t = audioCtx.currentTime;
+  if(kind === "correct"){
+    // ピコン♪
+    playTone(880, t, 0.12, "triangle", 0.2);
+    playTone(1318.5, t+0.08, 0.18, "triangle", 0.18);
+  }else if(kind === "wrong"){
+    // ブブー
+    playTone(180, t, 0.28, "sawtooth", 0.16);
+    playTone(140, t+0.12, 0.3, "sawtooth", 0.14);
+  }else if(kind === "unknown"){
+    // ポテッ（わからない用のやわらかい音）
+    playTone(320, t, 0.18, "sine", 0.14);
+  }else if(kind === "click"){
+    playTone(600, t, 0.06, "square", 0.08);
+  }else if(kind === "fanfare"){
+    // クリアファンファーレ
+    [523.25,659.25,783.99,1046.5,1046.5,1046.5].forEach((f,i)=>{
+      playTone(f, t + i*0.16, 0.3, "triangle", 0.2);
+    });
+  }
+}
+
+// ごく簡単なゲーム風BGMループ（小さめ音量）
+const BGM_NOTES = [392,440,523.25,440,392,349.23,392,523.25];
+function startBGM(){
+  if(!setting.bgm) return;
+  ensureAudio();
+  stopBGM();
+  bgmStep = 0;
+  bgmTimer = setInterval(()=>{
+    const t = audioCtx.currentTime;
+    const freq = BGM_NOTES[bgmStep % BGM_NOTES.length];
+    playTone(freq, t, 0.3, "sine", 0.045);
+    bgmStep++;
+  }, 350);
+}
+function stopBGM(){
+  if(bgmTimer){ clearInterval(bgmTimer); bgmTimer = null; }
+}
+function toggleBGMSetting(){
+  setting.bgm = !setting.bgm;
+  saveLS(LS_KEY_SETTING, setting);
+  if(setting.bgm){ startBGM(); } else { stopBGM(); }
+  render();
+}
+function toggleSESetting(){
+  setting.se = !setting.se;
+  saveLS(LS_KEY_SETTING, setting);
+  render();
+}
+
+// 初回タップでAudioContextをアンロック（iOS Safari対策）
+let audioUnlocked = false;
+function unlockAudioOnce(){
+  if(audioUnlocked) return;
+  audioUnlocked = true;
+  ensureAudio();
+  if(setting.bgm) startBGM();
+  document.removeEventListener("touchstart", unlockAudioOnce);
+  document.removeEventListener("click", unlockAudioOnce);
+}
+document.addEventListener("touchstart", unlockAudioOnce, {once:true});
+document.addEventListener("click", unlockAudioOnce, {once:true});
+
+
+/* ==========================================================================
+   ■ 紙吹雪演出（Canvas）
+   ========================================================================== */
+const confettiCanvas = document.getElementById("confetti-canvas");
+const cctx = confettiCanvas.getContext("2d");
+let confettiParticles = [];
+let confettiRAF = null;
+
+function resizeCanvas(){
+  confettiCanvas.width = window.innerWidth;
+  confettiCanvas.height = window.innerHeight;
+}
+window.addEventListener("resize", resizeCanvas);
+resizeCanvas();
+
+const CONFETTI_COLORS = ["#58CC02","#1CB0F6","#FFC800","#FF4B4B","#CE82FF"];
+
+function launchConfetti(count=90){
+  for(let i=0;i<count;i++){
+    confettiParticles.push({
+      x: Math.random()*confettiCanvas.width,
+      y: -20 - Math.random()*200,
+      vx: (Math.random()-0.5)*3,
+      vy: 2 + Math.random()*3,
+      size: 6 + Math.random()*6,
+      color: CONFETTI_COLORS[Math.floor(Math.random()*CONFETTI_COLORS.length)],
+      rot: Math.random()*360,
+      vr: (Math.random()-0.5)*10,
+      life: 0
+    });
+  }
+  if(!confettiRAF) confettiLoop();
+}
+
+function confettiLoop(){
+  cctx.clearRect(0,0,confettiCanvas.width, confettiCanvas.height);
+  confettiParticles.forEach(p=>{
+    p.x += p.vx; p.y += p.vy; p.rot += p.vr; p.life++;
+    cctx.save();
+    cctx.translate(p.x, p.y);
+    cctx.rotate(p.rot * Math.PI/180);
+    cctx.fillStyle = p.color;
+    cctx.fillRect(-p.size/2, -p.size/2, p.size, p.size*0.6);
+    cctx.restore();
+  });
+  confettiParticles = confettiParticles.filter(p => p.y < confettiCanvas.height + 40 && p.life < 500);
+  if(confettiParticles.length > 0){
+    confettiRAF = requestAnimationFrame(confettiLoop);
+  }else{
+    confettiRAF = null;
+    cctx.clearRect(0,0,confettiCanvas.width, confettiCanvas.height);
+  }
+}
+
+function flashGlow(){
+  const el = document.getElementById("glowFlash");
+  el.classList.remove("play");
+  void el.offsetWidth; // reflowを強制して再アニメーション
+  el.classList.add("play");
+}
+
+
+/* ==========================================================================
+   ■ トースト通知（保存完了などの軽い通知に使用）
+   ========================================================================== */
+function showToast(msg){
+  const old = document.querySelector(".toast");
+  if(old) old.remove();
+  const t = document.createElement("div");
+  t.className = "toast";
+  t.textContent = msg;
+  document.body.appendChild(t);
+  setTimeout(()=>{ if(t.parentNode) t.remove(); }, 2000);
+}
+
+
+/* ==========================================================================
+   ■ アプリの状態(state)
+   4択クイズは廃止。すべて「問題を見る→答えを見る→自己採点」の
+   共通フローに統一し、○できた／△わからない／×できなかった の3択で判定する。
+   ========================================================================== */
+let state = {
+  screen: "home",       // home(カテゴリ一覧) / noGrid(No選択) / modeSelect / practice / result / records / settings
+  currentCategory: null,
+  currentNo: null,
+  practiceMode: null,    // "all"（順番通り） | "random"（シャッフル） | "wrongOnly"（間違いだけ）
+
+  queue: [],             // 出題キュー
+  index: 0,
+  showAnswer: false,
+  okCount: 0,
+  ngCount: 0,
+  unknownCount: 0,
+  missedItems: [],       // このセッションで△/×だった問題（結果画面の一覧表示用）
+
+  inputMode: false,      // true: ひらがなタイルで答える「読み入力」モード
+  typeChecked: false,    // 入力モードで答え合わせ済みかどうか
+  typeCorrect: false,    // 入力モードで正解だったかどうか
+  tileOptions: [],       // [{char, used}] 正解の文字＋ダミー文字（シャッフル済み）
+  tileAnswerIndices: [], // タップした順に並ぶ tileOptions のインデックス
+
+  resultInfo: null,
+  modal: null
+};
+
+function go(screen){
+  state.screen = screen;
+  render();
+  window.scrollTo(0,0);
+}
+
+
+/* ==========================================================================
+   ■ 練習ロジック（ノート練習・間違いだけ・ランダム 共通）
+   ========================================================================== */
+function startPractice(no, mode){
+  playSE("click");
+  state.currentNo = no;
+  state.practiceMode = mode;
+  state.index = 0;
+  state.showAnswer = false;
+  state.okCount = 0;
+  state.ngCount = 0;
+  state.unknownCount = 0;
+  state.missedItems = [];
+  state.inputMode = false;
+  state.typeChecked = false;
+  state.typeCorrect = false;
+
+  let list;
+  if(mode === "wrongOnly"){
+    const idxs = wrongMap[no] || [];
+    list = idxs
+      .filter(i => wordLists[no] && wordLists[no][i])
+      .map(i => ({ ...wordLists[no][i], _idx:i }));
+    list = shuffleArray(list);
+  }else if(mode === "random"){
+    list = (wordLists[no] || []).map((w,i)=>({...w, _idx:i}));
+    list = shuffleArray(list);
+  }else{
+    // "all"：ノート練習は問題番号の順番通り
+    list = (wordLists[no] || []).map((w,i)=>({...w, _idx:i}));
+  }
+
+  state.queue = list;
+
+  if(state.queue.length === 0){
+    go("home");
+    showToast("間違い問題はありません🎉");
+    return;
+  }
+  go("practice");
+}
+
+// 「読み」タイプの問題数を数える（テキスト入力モードが使えるかの判定に使用）
+function getReadCount(no){
+  return (wordLists[no] || []).filter(w => w.type === "read").length;
+}
+
+// ---- 読み入力モード（テキストを打って答え合わせする）----
+function startTypeQuiz(no){
+  playSE("click");
+  state.currentNo = no;
+  state.practiceMode = "typeRead";
+  state.index = 0;
+  state.showAnswer = false;
+  state.okCount = 0;
+  state.ngCount = 0;
+  state.unknownCount = 0;
+  state.missedItems = [];
+  state.inputMode = true;
+  state.typeChecked = false;
+  state.typeCorrect = false;
+
+  const list = (wordLists[no] || [])
+    .map((w,i)=>({...w, _idx:i}))
+    .filter(w => w.type === "read");
+
+  state.queue = shuffleArray(list);
+
+  if(state.queue.length === 0){
+    go("modeSelect");
+    showToast("読み問題がまだありません");
+    return;
+  }
+  setupTilesForCurrentItem();
+  go("practice");
+}
+
+// ダミーとして混ぜるひらがな候補（清音・濁音・半濁音・拗音・促音・長音）
+const HIRAGANA_POOL = Array.from(
+  "あいうえおかきくけこがぎぐげごさしすせそざじずぜぞたちつてとだぢづでどなにぬねのはひふへほばびぶべぼぱぴぷぺぽまみむめもやゆよらりるれろわをんゃゅょっー"
+);
+
+// 今の問題用に「正解の文字＋ダミー文字」のタイルをシャッフルして用意する
+function setupTilesForCurrentItem(){
+  const item = state.queue[state.index];
+  if(!item) return;
+  const answerChars = Array.from(item.answer);
+
+  // 難易度アップ：正解の文字数より多めにダミーを混ぜる
+  const decoyCount = Math.max(6, answerChars.length + 4);
+  const decoys = [];
+  while(decoys.length < decoyCount){
+    const c = HIRAGANA_POOL[Math.floor(Math.random() * HIRAGANA_POOL.length)];
+    decoys.push(c);
+  }
+
+  const combined = shuffleArray([...answerChars, ...decoys]).map(c => ({ char:c, used:false }));
+  state.tileOptions = combined;
+  state.tileAnswerIndices = [];
+}
+
+// ひらがなタイルをタップして解答欄に追加する
+function tapTile(tileIdx){
+  const tile = state.tileOptions[tileIdx];
+  if(!tile || tile.used || state.typeChecked) return;
+  playSE("click");
+  tile.used = true;
+  state.tileAnswerIndices.push(tileIdx);
+  render();
+}
+
+// 解答欄の最後の1文字を取り消す
+function removeLastTile(){
+  if(state.typeChecked) return;
+  const lastIdx = state.tileAnswerIndices.pop();
+  if(lastIdx !== undefined){
+    playSE("click");
+    state.tileOptions[lastIdx].used = false;
+    render();
+  }
+}
+
+// 解答欄をすべてクリアする
+function clearTiles(){
+  if(state.typeChecked) return;
+  playSE("click");
+  state.tileAnswerIndices.forEach(idx => { state.tileOptions[idx].used = false; });
+  state.tileAnswerIndices = [];
+  render();
+}
+
+function checkTypedAnswer(){
+  const item = state.queue[state.index];
+  const userAnswer = state.tileAnswerIndices.map(idx => state.tileOptions[idx].char).join("");
+  const correct = userAnswer !== "" && userAnswer === item.answer;
+
+  state.typeChecked = true;
+  state.typeCorrect = correct;
+
+  if(correct){
+    playSE("correct");
+    flashGlow();
+  }else{
+    playSE("wrong");
+  }
+  render();
+}
+
+function typeNext(){
+  playSE("click");
+  const item = state.queue[state.index];
+
+  if(state.typeCorrect){
+    state.okCount++;
+    removeWrong(state.currentNo, item._idx);
+  }else{
+    state.ngCount++;
+    addWrong(state.currentNo, item._idx);
+    state.missedItems.push({ question:item.question, answer:item.answer, kind:"ng" });
+  }
+
+  state.index++;
+  state.typeChecked = false;
+  state.typeCorrect = false;
+
+  if(state.index >= state.queue.length){
+    finishPractice();
+  }else{
+    setupTilesForCurrentItem();
+    render();
+  }
+}
+
+function showAnswerNow(){
+  playSE("click");
+  state.showAnswer = true;
+  render();
+}
+
+// kind: "ok" | "unknown" | "ng"
+function judge(kind){
+  const item = state.queue[state.index];
+
+  if(kind === "ok"){
+    state.okCount++;
+    playSE("correct");
+    flashGlow();
+    removeWrong(state.currentNo, item._idx);
+  }else if(kind === "unknown"){
+    state.unknownCount++;
+    playSE("unknown");
+    addWrong(state.currentNo, item._idx);
+    state.missedItems.push({ question:item.question, answer:item.answer, kind:"unknown" });
+  }else{
+    state.ngCount++;
+    playSE("wrong");
+    addWrong(state.currentNo, item._idx);
+    state.missedItems.push({ question:item.question, answer:item.answer, kind:"ng" });
+  }
+
+  state.index++;
+  state.showAnswer = false;
+
+  if(state.index >= state.queue.length){
+    finishPractice();
+  }else{
+    render();
+  }
+}
+
+function finishPractice(){
+  const total = state.queue.length;
+  const perfect = (state.okCount === total);
+
+  // 「間違いだけ」モードは復習用なので記録には数えない
+  if(state.practiceMode !== "wrongOnly"){
+    const rec = getRecord(state.currentNo);
+    rec.attempts++;
+    if(perfect) rec.perfects++;
+    rec.lastOk = state.okCount;
+    rec.lastTotal = total;
+    rec.lastDate = new Date().toISOString();
+    saveLS(LS_KEY_RECORDS, records);
+  }
+
+  state.resultInfo = {
+    total,
+    ok: state.okCount,
+    unknown: state.unknownCount,
+    ng: state.ngCount,
+    perfect,
+    mode: state.practiceMode,
+    missedItems: state.missedItems
+  };
+
+  if(perfect){
+    playSE("fanfare");
+    launchConfetti(140);
+  }
+  go("result");
+}
+
+
+/* ==========================================================================
+   ■ モーダル（確認ダイアログ）共通部品
+   ネイティブの confirm() は環境によって挙動が不安定なため使用しない。
+   ========================================================================== */
+function openModal(message, onConfirm){
+  state.modal = { message, onConfirm };
+  render();
+}
+function closeModal(){
+  state.modal = null;
+  render();
+}
+function confirmModal(){
+  const fn = state.modal && state.modal.onConfirm;
+  state.modal = null;
+  if(fn) fn();
+  render();
+}
+
+
+/* ==========================================================================
+   ■ リセット処理
+   ========================================================================== */
+function resetRecordsAll(){
+  openModal("すべての『記録』を消去します。よろしいですか？", ()=>{
+    records = {};
+    saveLS(LS_KEY_RECORDS, records);
+    showToast("記録をリセットしました");
+  });
+}
+function resetWrongAll(){
+  openModal("すべての『間違いリスト』を消去します。よろしいですか？", ()=>{
+    wrongMap = {};
+    saveLS(LS_KEY_WRONG, wrongMap);
+    showToast("間違いリストをリセットしました");
+  });
+}
+function resetAllData(){
+  openModal("記録・間違いリストをすべて初期化します。この操作は元に戻せません。よろしいですか？", ()=>{
+    records = {};
+    wrongMap = {};
+    saveLS(LS_KEY_RECORDS, records);
+    saveLS(LS_KEY_WRONG, wrongMap);
+    showToast("すべて初期化しました");
+  });
+}
+
+
+/* ==========================================================================
+   ■ 画面描画
+   ========================================================================== */
+function render(){
+  const app = document.getElementById("app");
+  let html = "";
+
+  if(state.screen === "home")         html = renderHome();
+  else if(state.screen === "noGrid")    html = renderNoGrid();
+  else if(state.screen === "modeSelect") html = renderModeSelect();
+  else if(state.screen === "practice")  html = renderPractice();
+  else if(state.screen === "result")    html = renderResult();
+  else if(state.screen === "records")   html = renderRecords();
+  else if(state.screen === "settings")  html = renderSettings();
+
+  if(state.modal){
+    html += renderModal();
+  }
+
+  app.innerHTML = html;
+}
+
+// ---- ホーム画面：カテゴリ一覧（もくじ準拠） ----
+function renderHome(){
+  const cards = CATEGORIES.map((cat, catIndex)=>{
+    const [start, end] = cat.range;
+    let loadedCount = 0;
+    let clearedCount = 0;
+    for(let no=start; no<=end; no++){
+      if(wordLists[no]){
+        loadedCount++;
+        const rec = records[no];
+        if(rec && rec.perfects > 0) clearedCount++;
+      }
+    }
+    const totalCount = end - start + 1;
+    const progressLabel = loadedCount === 0
+      ? "準備中"
+      : `${clearedCount} / ${loadedCount} クリア`;
+
+    return `
+      <button class="category-card ${cat.color}" onclick="onSelectCategory(${catIndex})">
+        <span class="category-icon">${cat.icon}</span>
+        <span class="category-text">
+          <div class="category-title">${esc(cat.title)}</div>
+          <div class="category-range">No.${start}〜${end}（全${totalCount}回）</div>
+          <div class="category-progress">${progressLabel}</div>
+        </span>
+        <span class="category-arrow">›</span>
+      </button>
+    `;
+  }).join("");
+
+  return `
+    <div class="topbar">
+      <div class="title-wrap">
+        <span class="title-main">📖 馬渕漢字マスター</span>
+      </div>
+      <button class="icon-btn" onclick="playSE('click'); go('settings')" aria-label="設定">⚙️</button>
+    </div>
+
+    <div class="section-title" style="margin-top:0;">📚 カテゴリをえらんでね</div>
+    <div class="category-list">${cards}</div>
+  `;
+}
+
+function onSelectCategory(catIndex){
+  playSE("click");
+  state.currentCategory = catIndex;
+  go("noGrid");
+}
+
+// ---- No.選択画面（カテゴリ内） ----
+function renderNoGrid(){
+  const cat = CATEGORIES[state.currentCategory];
+  const [start, end] = cat.range;
+  let cells = "";
+
+  for(let no=start; no<=end; no++){
+    const hasData = !!wordLists[no];
+    const rec = records[no];
+    const hasScore = rec && rec.lastTotal !== null && rec.lastTotal !== undefined;
+    const cleared = hasScore && rec.lastOk === rec.lastTotal;
+
+    if(hasData){
+      cells += `
+        <button class="no-cell active" onclick="onSelectNo(${no})">
+          ${cleared ? `<span class="badge-clear">🏅</span>` : ""}
+          <span class="no-label">No.</span>
+          <span class="no-num">${no}</span>
+          ${hasScore ? `
+            <span class="no-score">${rec.lastOk}/${rec.lastTotal}</span>
+            <span class="no-date">${esc(formatDateShort(rec.lastDate))}</span>
+          ` : `<span class="no-score no-score-empty">未学習</span>`}
+        </button>`;
+    }else{
+      cells += `
+        <button class="no-cell locked" disabled>
+          <span class="no-label">準備中</span>
+          <span class="no-num">${no}</span>
+        </button>`;
+    }
+  }
+
+  return `
+    <div class="back-btn-row">
+      <button class="btn btn-gray" onclick="playSE('click'); go('home')">← カテゴリに戻る</button>
+    </div>
+    <div class="card">
+      <div class="section-title" style="margin-top:0;">${cat.icon} ${esc(cat.title)}</div>
+      <div class="no-grid">${cells}</div>
+    </div>
+  `;
+}
+
+function onSelectNo(no){
+  playSE("click");
+  state.currentNo = no;
+  go("modeSelect");
+}
+
+// ---- モード選択画面 ----
+function renderModeSelect(){
+  const no = state.currentNo;
+  const wrongCount = getWrongCount(no);
+  const readCount = getReadCount(no);
+  return `
+    <div class="back-btn-row">
+      <button class="btn btn-gray" onclick="playSE('click'); go('noGrid')">← Noえらびに戻る</button>
+    </div>
+    <div class="card">
+      <div class="section-title" style="margin-top:0;">No.${no} の学習モード</div>
+      <div class="mode-list">
+        <button class="mode-item" onclick="startPractice(${no}, 'all')">
+          <span class="mode-emoji">📝</span>
+          <span class="mode-text">
+            <div class="mode-title">ノート練習</div>
+            <div class="mode-desc">順番通りに20問練習</div>
+          </span>
+        </button>
+        ${readCount > 0 ? `
+        <button class="mode-item" onclick="startTypeQuiz(${no})">
+          <span class="mode-emoji">⌨️</span>
+          <span class="mode-text">
+            <div class="mode-title">読み入力モード</div>
+            <div class="mode-desc">読みをテキストで打って答え合わせ（${readCount}問）</div>
+          </span>
+        </button>
+        ` : ""}
+        <button class="mode-item" onclick="startPractice(${no}, 'wrongOnly')">
+          <span class="mode-emoji">🔁</span>
+          <span class="mode-text">
+            <div class="mode-title">間違いだけ</div>
+            <div class="mode-desc">今の間違い：${wrongCount}問</div>
+          </span>
+        </button>
+        <button class="mode-item" onclick="startPractice(${no}, 'random')">
+          <span class="mode-emoji">🎲</span>
+          <span class="mode-text">
+            <div class="mode-title">ランダム</div>
+            <div class="mode-desc">毎回順番がシャッフル</div>
+          </span>
+        </button>
+        <button class="mode-item" onclick="playSE('click'); go('records')">
+          <span class="mode-emoji">📊</span>
+          <span class="mode-text">
+            <div class="mode-title">記録を見る</div>
+            <div class="mode-desc">これまでの成績を確認</div>
+          </span>
+        </button>
+      </div>
+    </div>
+  `;
+}
+
+// ---- 練習画面（ノート：問題→答えを見る→○/△/×で自己採点 ／ 入力：問題→テキスト入力→自動採点） ----
+function renderPractice(){
+  return state.inputMode ? renderPracticeTypeInput() : renderPracticeSelfJudge();
+}
+
+function renderPracticeSelfJudge(){
+  const item = state.queue[state.index];
+  if(!item) return "";
+  const pct = Math.round((state.index / state.queue.length) * 100);
+  const isRead = item.type === "read";
+
+  return `
+    <div class="back-btn-row">
+      <button class="btn btn-gray" onclick="playSE('click'); go('modeSelect')">← もどる</button>
+    </div>
+    <div class="progress-wrap">
+      <div class="progress-count">${state.index+1} / ${state.queue.length}</div>
+      <div class="progress-bar-bg"><div class="progress-bar-fill" style="width:${pct}%"></div></div>
+    </div>
+    <div class="card quiz-question-card">
+      <span class="type-badge ${isRead ? "type-read" : "type-write"}">${isRead ? "📖 読み" : "📝 書き"}</span>
+      <div class="quiz-question-text">${esc(item.question)}</div>
+      ${!state.showAnswer ? `<div class="type-hint">${isRead ? "ひらがなで答えてみよう" : "漢字で書いてみよう"}</div>` : ""}
+      ${state.showAnswer ? `<div class="note-answer">${esc(item.answer)}</div>` : ""}
+    </div>
+    ${!state.showAnswer ? `
+      <button class="btn btn-blue btn-block" onclick="showAnswerNow()">答えを見る</button>
+    ` : `
+      <div class="judge-row">
+        <button class="btn btn-red" onclick="judge('ng')">
+          <span class="judge-symbol">×</span><span class="judge-label">できなかった</span>
+        </button>
+        <button class="btn btn-yellow" onclick="judge('unknown')">
+          <span class="judge-symbol">△</span><span class="judge-label">わからない</span>
+        </button>
+        <button class="btn btn-green" onclick="judge('ok')">
+          <span class="judge-symbol">○</span><span class="judge-label">できた！</span>
+        </button>
+      </div>
+    `}
+  `;
+}
+
+// ---- 読み入力モード：テキストを打って答え合わせする画面 ----
+function renderPracticeTypeInput(){
+  const item = state.queue[state.index];
+  if(!item) return "";
+  const pct = Math.round((state.index / state.queue.length) * 100);
+  const checked = state.typeChecked;
+
+  // 解答欄（タップした文字を順番に並べる）
+  const answerSlots = state.tileAnswerIndices.map(idx =>
+    `<span class="answer-slot filled">${esc(state.tileOptions[idx].char)}</span>`
+  ).join("");
+  const emptySlotsCount = Math.max(0, Array.from(item.answer).length - state.tileAnswerIndices.length);
+  const emptySlots = Array.from({length: emptySlotsCount}, () => `<span class="answer-slot"></span>`).join("");
+
+  // ひらがなタイル（使用済みは選べない）
+  const tilesHtml = state.tileOptions.map((tile, idx) => `
+    <button class="hira-tile ${tile.used ? "used" : ""}" ${tile.used || checked ? "disabled" : ""} onclick="tapTile(${idx})">${esc(tile.char)}</button>
+  `).join("");
+
+  return `
+    <div class="back-btn-row">
+      <button class="btn btn-gray" onclick="playSE('click'); go('modeSelect')">← もどる</button>
+    </div>
+    <div class="progress-wrap">
+      <div class="progress-count">${state.index+1} / ${state.queue.length}</div>
+      <div class="progress-bar-bg"><div class="progress-bar-fill" style="width:${pct}%"></div></div>
+    </div>
+    <div class="card quiz-question-card">
+      <span class="type-badge type-read">📖 読み入力</span>
+      <div class="quiz-question-text">${esc(item.question)}</div>
+      ${!checked ? `<div class="type-hint">ひらがなをタップして読みを作ろう</div>` : ""}
+
+      <div class="answer-slot-row ${checked ? (state.typeCorrect ? "slot-ok" : "slot-ng") : ""}">
+        ${answerSlots}${!checked ? emptySlots : ""}
+      </div>
+
+      ${checked ? `
+        <div class="feedback-banner ${state.typeCorrect ? "ok" : "ng"}" style="margin-top:14px;">
+          ${state.typeCorrect ? "○ せいかい！" : "× ざんねん"}
+          <div class="feedback-detail">
+            正しい読み：<b>${esc(item.answer)}</b>
+          </div>
+        </div>
+      ` : ""}
+    </div>
+
+    ${!checked ? `
+      <div class="tile-board">${tilesHtml}</div>
+      <div class="tile-action-row">
+        <button class="btn btn-gray" onclick="removeLastTile()">⌫ 1文字消す</button>
+        <button class="btn btn-gray" onclick="clearTiles()">クリア</button>
+      </div>
+      <button class="btn btn-blue btn-block" style="margin-top:10px;" onclick="checkTypedAnswer()">こたえ合わせ</button>
+    ` : `
+      <button class="btn btn-green btn-block" onclick="typeNext()">つぎへ →</button>
+    `}
+  `;
+}
+
+// ---- 結果画面 ----
+function renderResult(){
+  const info = state.resultInfo;
+  const stars = info.perfect ? 3 : info.ok >= info.total*0.7 ? 2 : info.ok >= info.total*0.4 ? 1 : 0;
+  const starHtml = Array.from({length:3}, (_,i)=>
+    `<span class="star">${i < stars ? "⭐" : "☆"}</span>`
+  ).join("");
+  const modeLabel = { all:"ノート練習", random:"ランダム", wrongOnly:"間違いだけ", typeRead:"読み入力" }[info.mode] || "";
+
+  // 間違い一覧（△わからない・×できなかった だった問題を出題順に表示）
+  let missedHtml = "";
+  if(info.missedItems.length > 0){
+    const rows = info.missedItems.map(m=>`
+      <div class="missed-item">
+        <span class="missed-mark ${m.kind === 'unknown' ? 'unknown':'ng'}">${m.kind === 'unknown' ? '△':'×'}</span>
+        <div class="missed-text">
+          <div class="missed-question">${esc(m.question)}</div>
+          <div class="missed-answer">${esc(m.answer)}</div>
+        </div>
+      </div>
+    `).join("");
+    missedHtml = `
+      <div class="card" style="text-align:left; margin-top:16px;">
+        <div class="section-title" style="margin-top:0;">📋 間違えた問題（${info.missedItems.length}問）</div>
+        ${rows}
+      </div>
+    `;
+  }
+
+  return `
+    <div class="card clear-wrap">
+      <div class="clear-title">${info.perfect ? "🎉 CLEAR!!" : "練習終了！"}</div>
+      <div class="stars">${starHtml}</div>
+      <div class="clear-stats">
+        <div><span>モード</span><span>${modeLabel}</span></div>
+        <div><span>○ できた</span><span>${info.ok} / ${info.total}</span></div>
+        <div><span>△ わからない</span><span>${info.unknown} / ${info.total}</span></div>
+        <div><span>× できなかった</span><span>${info.ng} / ${info.total}</span></div>
+      </div>
+      ${info.perfect ? `<div class="new-record">🌟 パーフェクト達成！</div>` : ""}
+      <div style="margin-top:20px; display:flex; flex-direction:column; gap:10px;">
+        <button class="btn btn-green btn-block" onclick="playSE('click'); ${state.practiceMode === 'typeRead' ? `startTypeQuiz(${state.currentNo})` : `startPractice(${state.currentNo}, '${state.practiceMode}')`}">もう一度チャレンジ</button>
+        <button class="btn btn-blue btn-block" onclick="playSE('click'); go('modeSelect')">モード選択に戻る</button>
+      </div>
+    </div>
+    ${missedHtml}
+  `;
+}
+
+// ---- 記録画面 ----
+function renderRecords(){
+  const no = state.currentNo;
+  const rec = getRecord(no);
+  const wrongCount = getWrongCount(no);
+  const hasScore = rec.lastTotal !== null && rec.lastTotal !== undefined;
+  return `
+    <div class="back-btn-row">
+      <button class="btn btn-gray" onclick="playSE('click'); go('modeSelect')">← もどる</button>
+    </div>
+    <div class="card">
+      <div class="section-title" style="margin-top:0;">No.${no} の記録</div>
+      <div class="record-row"><span class="record-label">前回のスコア</span><span class="record-value">${hasScore ? `${rec.lastOk} / ${rec.lastTotal}` : "―"}</span></div>
+      <div class="record-row"><span class="record-label">最後に学習した日</span><span class="record-value">${hasScore ? esc(formatDateShort(rec.lastDate)) : "―"}</span></div>
+      <div class="record-row"><span class="record-label">挑戦回数</span><span class="record-value">${rec.attempts}回</span></div>
+      <div class="record-row"><span class="record-label">パーフェクト回数</span><span class="record-value">${rec.perfects}回</span></div>
+      <div class="record-row"><span class="record-label">現在の間違い数</span><span class="record-value">${wrongCount}問</span></div>
+    </div>
+  `;
+}
+
+// ---- 設定画面 ----
+function renderSettings(){
+  return `
+    <div class="back-btn-row">
+      <button class="btn btn-gray" onclick="playSE('click'); go('home')">← もどる</button>
+    </div>
+    <div class="card">
+      <div class="section-title" style="margin-top:0;">🔊 サウンド設定</div>
+      <div class="setting-row">
+        <span>BGM</span>
+        <button class="switch ${setting.bgm ? "on":""}" onclick="toggleBGMSetting()"><span class="knob"></span></button>
+      </div>
+      <div class="setting-row">
+        <span>効果音（SE）</span>
+        <button class="switch ${setting.se ? "on":""}" onclick="toggleSESetting()"><span class="knob"></span></button>
+      </div>
+    </div>
+    <div class="card">
+      <div class="section-title" style="margin-top:0;">🗑 データのリセット</div>
+      <div class="mode-list">
+        <button class="btn btn-yellow btn-block" onclick="resetRecordsAll()">記録を消す</button>
+        <button class="btn btn-yellow btn-block" onclick="resetWrongAll()">間違いだけ消す</button>
+        <button class="btn btn-red btn-block" onclick="resetAllData()">全部初期化</button>
+      </div>
+    </div>
+  `;
+}
+
+// ---- 確認モーダル ----
+function renderModal(){
+  return `
+    <div class="modal-overlay">
+      <div class="modal-box">
+        <div class="modal-msg">${esc(state.modal.message)}</div>
+        <div class="modal-btn-row">
+          <button class="btn btn-gray" onclick="closeModal()">キャンセル</button>
+          <button class="btn btn-red" onclick="confirmModal()">実行する</button>
+        </div>
+      </div>
+    </div>
+  `;
+}
+
+
+/* ==========================================================================
+   ■ 初期化
+   ========================================================================== */
+render();
+</script>
+</body>
+</html>
